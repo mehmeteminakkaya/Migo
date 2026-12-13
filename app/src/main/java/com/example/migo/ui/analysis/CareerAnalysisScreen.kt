@@ -74,6 +74,7 @@ import com.example.migo.data.model.CareerRecommendation
 import com.example.migo.data.model.CareerRoadmapStep
 import com.example.migo.data.model.UserProfile
 import com.example.migo.data.remote.NvidiaCareerService
+import com.example.migo.ui.main.ReportAiContentButton
 import com.example.migo.ui.theme.MigoGold
 import com.example.migo.ui.theme.MigoSuccess
 
@@ -408,7 +409,7 @@ private fun MarketEstimateNotice() {
                 modifier = Modifier.size(19.dp)
             )
             Text(
-                "Maaş rakamı yapay zekâ tarafından üretilmez. Yalnızca kaynak adı ve tarihiyle doğrulanabilen pozisyon verisi ayrıntı ekranında gösterilir.",
+                "Gördüğün maaş aralıkları yapay zekâ tahminidir; garanti değildir. Şehre, sektöre ve işverene göre değişir, güncel iş ilanlarından kontrol et.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 18.sp
@@ -708,7 +709,7 @@ private fun CareerBranchCard(
                     if (branch.salaryRange.isNotBlank()) {
                         InlineMetric(
                             icon = Icons.Rounded.Payments,
-                            label = "Maaş referansı",
+                            label = "Tahmini maaş (yapay zekâ)",
                             value = branch.salaryRange.compactSalary(),
                             modifier = Modifier.weight(1f)
                         )
@@ -919,7 +920,7 @@ private fun BranchDetailsSheet(
                 if (branch.salaryRange.isNotBlank()) {
                     DetailMetricCard(
                         icon = Icons.Rounded.Payments,
-                        label = "Maaş referansı",
+                        label = "Tahmini maaş aralığı (yapay zekâ tahmini)",
                         value = branch.salaryRange.compactSalary(),
                         color = MigoGold,
                         modifier = Modifier.weight(1f)
@@ -992,15 +993,16 @@ private fun BranchDetailsSheet(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Bu içerik kişilik testi değil, bölüm içindeki bir kariyer yönü rehberidir. Maaş yalnızca adı ve tarihi gösterilen dış kaynaktan okunabildiğinde sunulur; teklif veya iş garantisi değildir.",
+                    "Bu içerik kişilik testi değil, bölüm içindeki bir kariyer yönü rehberidir. Maaş aralığı yapay zekâ tahminidir; teklif veya iş garantisi değildir. Şehre, sektöre ve işverene göre değişir, güncel iş ilanlarından kontrol et.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp
                 )
             }
         }
+        ReportAiContentButton(aiText = branch.toAiReportText())
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = onSelect,
             enabled = !isLoading,
@@ -1129,6 +1131,22 @@ private fun DetailMetricCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+private fun CareerRecommendation.toAiReportText(): String = buildString {
+    append(title)
+    if (reason.isNotBlank()) append("\n\n").append(reason)
+    if (salaryRange.isNotBlank()) append("\n\nTahmini maaş: ").append(salaryRange)
+    if (hiringOutlook.isNotBlank()) append("\nTalep: ").append(hiringOutlook)
+    listOf(
+        "Bu işte bir gün" to dailyWork,
+        "Roller" to roles,
+        "Gereksinimler" to requirements,
+        "İlk 90 gün" to first90Days
+    ).filter { it.second.isNotEmpty() }.forEach { (label, items) ->
+        append("\n\n").append(label).append(":\n")
+        append(items.joinToString("\n") { "- $it" })
     }
 }
 

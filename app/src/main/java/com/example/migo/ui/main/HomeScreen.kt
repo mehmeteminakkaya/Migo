@@ -256,12 +256,20 @@ private fun CareerOutlookRow(career: CareerRecommendation) {
             if (career.salaryRange.isNotBlank()) {
                 OutlookMetricCard(
                     icon = Icons.Rounded.Payments,
-                    label = "Maaş referansı",
+                    label = "Tahmini maaş (yapay zekâ)",
                     value = compactHomeSalary(career.salaryRange),
                     color = MigoGold,
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+        if (career.salaryRange.isNotBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "Maaş aralığı yapay zekâ tahminidir; garanti değildir. Şehre, sektöre ve işverene göre değişir, güncel iş ilanlarından kontrol et.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -582,6 +590,11 @@ private fun CalmInsightCard(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
+                    )
+                }
+                if (insight != null) {
+                    ReportAiContentButton(
+                        aiText = listOf(insight.title, insight.message).filter { it.isNotBlank() }.joinToString("\n\n")
                     )
                 }
             }

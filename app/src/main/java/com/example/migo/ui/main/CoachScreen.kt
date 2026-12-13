@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,7 +124,10 @@ internal fun CoachScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            items(messages) { message -> CoachMessageCard(message) }
+            itemsIndexed(messages) { index, message ->
+                // Index 0 is the app's own local greeting, not AI output; every later coach reply is reportable.
+                CoachMessageCard(message, reportable = index > 0)
+            }
 
             if (messages.size == 1) {
                 item {
@@ -293,11 +296,11 @@ private fun CoachHeader(
 }
 
 @Composable
-private fun CoachMessageCard(message: CoachMessage) {
+private fun CoachMessageCard(message: CoachMessage, reportable: Boolean) {
     if (message.isFromUser) {
         UserMessageBubble(message.text)
     } else {
-        CoachAnswerCard(message.text)
+        CoachAnswerCard(message.text, reportable = reportable)
     }
 }
 
@@ -328,7 +331,7 @@ private fun UserMessageBubble(text: String) {
 }
 
 @Composable
-private fun CoachAnswerCard(text: String) {
+private fun CoachAnswerCard(text: String, reportable: Boolean) {
     val content = remember(text) { parseCoachContent(text) }
 
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -397,6 +400,10 @@ private fun CoachAnswerCard(text: String) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            if (reportable) {
+                ReportAiContentButton(aiText = text)
             }
         }
     }
