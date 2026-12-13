@@ -13,7 +13,7 @@ class CareerAnalysisUiInstrumentedTest {
 
     @Test
     fun richBranch_opensReadableVisualDetails() {
-        composeRule.onNodeWithText("Klinik Psikoloji").performClick()
+        composeRule.onNodeWithText("Klinik Psikoloji").performScrollTo().performClick()
 
         composeRule.onNodeWithText("KARİYER BRANŞI").assertExists()
         composeRule.onNodeWithText("Bu işte bir gün").assertExists()
