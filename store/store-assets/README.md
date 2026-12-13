@@ -10,10 +10,37 @@ profiliyle üretildi:
 5. `phone/05-coach.png`: yapılandırılmış AI koç konuşması.
 6. `phone/06-profile.png`: kariyer profili ve gizlilik alanı.
 7. `feature-graphic-1024x500.png`: Google Play özellik grafiği.
+8. `icon-512.png`: Google Play yüksek çözünürlüklü uygulama simgesi.
 
-Telefon görüntüleri 1080×2340 PNG (gerçek cihaz çözünürlüğü, alfa kanalsız), özellik grafiği
-tam 1024×500 PNG boyutundadır.
+| Dosya | Boyut | Biçim |
+| :--- | :--- | :--- |
+| `phone/01-welcome.png` … `phone/06-profile.png` | 1080×2160 (oran tam 2:1) | PNG, 24 bit, alfa kanalsız |
+| `feature-graphic-1024x500.png` | 1024×500 | PNG |
+| `icon-512.png` | 512×512 | PNG, 24 bit, alfa kanalsız |
+
 Gerçek ad, CV, sohbet, e-posta veya API anahtarı içermezler.
+
+### Telefon görüntülerinin hazırlanması
+
+Cihazdan alınan ham görüntüler 1080×2340'tır (oran 2,17). Google Play uzun kenarın kısa kenarın
+en fazla 2 katı olmasını istediği için 1080×2160'a indirildi:
+
+- Android durum çubuğu (saat, pil vb.) ve alttaki hareket çubuğu her görüntüden kırpıldı.
+- `01-welcome` ve `02-home` yalnızca kırpıldı (`02-home`'da ayrıca alt navigasyonun üstündeki
+  boş alandan 72 satır çıkarıldı).
+- `03-plan`, `04-tools`, `05-coach`, `06-profile` kırpmadan sonra hâlâ uzun olduğu için içerik
+  kesilmesin diye 2160 yüksekliğe ölçeklendi ve yanları her satırın kendi kenar rengiyle
+  12–14 px dolduruldu.
+
+Yeni görüntü üretirsen aynı kuralı uygula: oran ≤ 2:1, alfa kanalı yok.
+
+### Uygulama simgesi
+
+`icon-512.png`, adaptif launcher simgesinin birebir karşılığıdır: arka plan
+`app/src/main/res/drawable/ic_launcher_background.xml` içindeki `#FAFBFF`, ön plan
+`drawable-nodpi/migo_logo_foreground.png` ve `ic_launcher_foreground.xml`'deki 108 dp üzerinden
+8 dp kenar boşluğu (logo, merkezdeki %66 güvenli alanın içinde kalır). Kare ve tam dolu; köşe
+yuvarlama ve gölgeyi Google Play kendisi uygular.
 
 Görselleri tekrar üretmek için debug APK'yı yükledikten sonra sentetik profili şu komutla
 uygulama sürecinde oluştur:
