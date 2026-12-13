@@ -16,18 +16,46 @@ Bu belge mevcut Migo kodunun teknik envanteridir. Play Console yanıtları gönd
 - Bildirim izni (`POST_NOTIFICATIONS`): Var, isteğe bağlı. Yalnızca kullanıcı Ayarlar → Günlük
   hatırlatma anahtarını açarsa istenir; bildirim cihazda yerel olarak üretilir ve hiçbir veri
   sunucuya gönderilmez. Data Safety'de yeni bir veri türü doğurmaz.
+- AI yanıtlarının altındaki "Yanıtı bildir" (koç, kariyer önerisi, günlük öneri): kullanıcının kendi e-posta uygulamasını hazır metinle açar;
+  gönderimi kullanıcı yapar, Migo sunucusu bu veriyi almaz. Data Safety'de yeni veri türü
+  doğurmaz, ancak gelen e-postalar geliştirici posta kutusunda kişisel veri içerebileceği için
+  gizlilik sayfasında belirtilmiştir.
 
 ## Veri türü envanteri
 
-| Play veri grubu | Migo örneği | Amaç | Saklama | Paylaşım değerlendirmesi |
-|---|---|---|---|---|
-| Kişisel bilgiler / ad | Ad ve soyad | Uygulama işlevi, kişiselleştirme | D1 kasası; kullanıcı silene veya 180 gün etkinlik olmayana kadar | Cloudflare hizmet sağlayıcı olarak işler; AI analiz isteğinde NVIDIA'ya aktarılabilir |
-| Kişisel bilgiler / eğitim | Üniversite, program, sınıf | Kariyer analizi ve öneri | D1 kasası; aynı saklama süresi | Cloudflare ve AI isteğinde NVIDIA |
-| Kullanıcı kimlikleri | Rastgele uygulama kurulum kimliği | Bulut kasası, güvenlik ve kota | Uygulama kurulumu ve D1 kasa kaydı | Cloudflare |
-| Kullanıcı tarafından oluşturulan içerik | AI koç mesajları | Koç yanıtı ve konuşma devamlılığı | Son 50 mesaj D1 kasasında | Cloudflare ve yanıt üretiminde NVIDIA |
-| Kullanıcı tarafından oluşturulan içerik | CV'den cihazda çıkarılan metin | Tek seferlik CV analizi | Migo D1'e yazılmaz; yanıt üretimi sırasında işlenir | Cloudflare Worker ve NVIDIA |
-| Uygulama etkinliği | Hedef, görevler, tamamlanan adımlar ve seri | Yol haritası ve ilerleme | D1 kasası; aynı saklama süresi | Cloudflare; gerektiğinde AI isteğinde NVIDIA |
-| Tanılama / sınırlı ağ verisi | Worker'ın güvenlik ve kota için gördüğü istek/ağ bilgisi | Güvenlik, kötüye kullanımı önleme | Sağlayıcının yapılandırmasına göre | Cloudflare |
+Play Console kategori adları parantez içinde İngilizce verilmiştir. "Zorunlu" = kullanıcı bu
+veriyi vermeden ilgili temel özelliği kullanamaz; "İsteğe bağlı" = kullanıcı özelliği
+kullanmamayı seçebilir (Play'de "Users can choose whether this data is collected").
+
+| Play kategorisi / veri türü | Migo örneği | Zorunlu mu | Toplanıyor / paylaşılıyor | Geçici işleme | Amaç | Saklama |
+|---|---|---|---|---|---|---|
+| Kişisel bilgiler / Ad (Personal info / Name) | Ad ve soyad | Zorunlu (profil kurulumu) | Toplanıyor; AI analiz isteğinde NVIDIA'ya aktarılabilir | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; kullanıcı silene veya 180 gün etkinlik olmayana kadar |
+| Kişisel bilgiler / Diğer bilgiler (Personal info / Other info) | Üniversite, bölüm/program, sınıf | Zorunlu (kariyer analizi) | Toplanıyor; AI isteğinde NVIDIA'ya aktarılır | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; aynı süre |
+| Cihaz veya diğer kimlikler (Device or other IDs) | Uygulamanın ürettiği rastgele kurulum kimliği (`x-migo-installation`) | Zorunlu (her AI/eşitleme isteği) | Toplanıyor; yalnızca Cloudflare | Hayır | Uygulama işlevi, güvenlik/kötüye kullanımı önleme (kota) | Kurulum ve D1 kasa kaydı boyunca |
+| Uygulama etkinliği / Diğer uygulama içi işlemler (App activity / Other actions) | Hedef kariyer, görevler, tamamlanan adımlar, seri | Zorunlu (yol haritası) | Toplanıyor; gerektiğinde AI isteğinde NVIDIA | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; aynı süre |
+| Uygulama etkinliği / Diğer kullanıcı tarafından oluşturulan içerik (App activity / Other user-generated content) | AI koç mesajları | İsteğe bağlı (koç kullanılmazsa toplanmaz) | Toplanıyor; yanıt üretiminde NVIDIA | Hayır | Uygulama işlevi | Son 50 mesaj D1 kasasında |
+| Uygulama etkinliği / Diğer kullanıcı tarafından oluşturulan içerik | CV PDF'inden cihazda çıkarılan metin | İsteğe bağlı (CV analizi kullanılmazsa toplanmaz) | Toplanıyor; Worker üzerinden NVIDIA'ya iletilir | **Evet — geçici işlenir (processed ephemerally)**; Migo D1'e yazılmaz, PDF hiç yüklenmez | Uygulama işlevi | Saklanmaz |
+| Uygulama etkinliği / Diğer kullanıcı tarafından oluşturulan içerik | CV analizinden plana eklenen görev metinleri | İsteğe bağlı (kullanıcı "plana ekle" derse) | Toplanıyor; oturumla birlikte D1'e eşitlenir | Hayır | Uygulama işlevi | D1 kasası; aynı süre |
+
+**CV'den türeyen görevler (önemli):** CV analizindeki öneriler kullanıcı tarafından plana görev
+olarak eklendiğinde (`CareerTaskPlanner.fromCvImprovements`, `ui/main/MainShell.kt`), bu görevlerin
+başlık/açıklama metni `CareerSession.tasks` içinde yer alır ve `CloudSyncService` ile
+`/v1/sync/session` üzerinden D1 kasasına yazılır. Ham CV metni ve PDF eşitlenmez; ancak CV'den
+türetilmiş kısa öneri metni D1'e ulaşabilir. Bu yüzden CV metni "geçici işlenir" olarak
+işaretlense de, CV'den türeyen görevler kalıcı "Diğer kullanıcı tarafından oluşturulan içerik"
+olarak beyan edilmelidir.
+
+Sınırlı ağ bilgisi (IP, yalnızca Cloudflare rate-limit anahtarı olarak) Worker'da saklanmaz ve
+Migo tarafından kaydedilmez; Cloudflare platform loglarının ayarına göre "Tanılama" beyanı
+gerekip gerekmediği gönderimden önce kontrol edilmelidir.
+
+## Güvenlik uygulamaları bölümü
+
+- Veriler aktarım sırasında şifreleniyor mu (Data is encrypted in transit): **Evet** — tüm
+  istekler HTTPS; release derlemesi HTTPS olmayan `MIGO_BACKEND_URL` ile derlenmez.
+- Kullanıcı veri silme isteğinde bulunabilir mi (You can request that data be deleted): **Evet** —
+  uygulama içinde Profil → Gizlilik ve veriler → Tüm verilerimi sil; ayrıca
+  `mehmeteminakkaya12@gmail.com` adresine e-posta ile.
 
 ## Console'da amaç seçimi
 
@@ -44,5 +72,6 @@ uygundur. Reklam, pazarlama ve analiz amacı mevcut kodda kullanılmıyor.
    kullanıcı içeriği veya kimlik yazmaz.
 3. Cloudflare ve NVIDIA'nın Play tanımında yalnızca “hizmet sağlayıcı” olup olmadığını
    geçerli sözleşmeler üzerinden teyit et; buna göre “paylaşılan veri” kutularını kesinleştir.
-4. Mağaza geliştirici e-postasını gizlilik sayfasındaki iletişim metniyle eşleştir.
+4. Mağaza geliştirici e-postasını (`mehmeteminakkaya12@gmail.com`) gizlilik sayfasındaki İletişim
+   bölümüyle eşleştir (sayfa bu adresi artık içeriyor; canlıya deploy sonrası doğrula).
 5. Canlı veri silme akışını gerçek Worker üzerinde test et ve kanıt ekran görüntüsü al.

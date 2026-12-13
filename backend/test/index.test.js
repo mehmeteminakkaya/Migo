@@ -148,10 +148,18 @@ test("public legal pages expose policy metadata and hardened HTML", async () => 
   assert.match(privacy.headers.get("content-type"), /^text\/html/);
   assert.match(privacy.headers.get("content-security-policy"), /default-src 'none'/);
   assert.equal(privacy.headers.get("x-frame-options"), "DENY");
-  assert.match(await privacy.text(), /180 gün sonra otomatik silinir/);
+  const privacyHtml = await privacy.text();
+  assert.match(privacyHtml, /180 gün sonra otomatik silinir/);
+  // Play policy: a reachable developer contact and the CV-derived-task sync disclosure.
+  assert.match(privacyHtml, /mailto:mehmeteminakkaya12@gmail\.com/);
+  assert.match(privacyHtml, /Mehmet Emin Akkaya/);
+  assert.match(privacyHtml, /CV analizindeki önerileri plana görev olarak eklersen/);
+  assert.match(privacyHtml, /Yanıtı bildir/);
+  assert.match(privacyHtml, /maaş aralıkları, AI modelinin ürettiği genel bir tahmindir/);
   assert.equal(terms.status, 200);
   assert.equal(support.status, 200);
   assert.equal(policy.policyVersion, 1);
+  assert.equal(policy.lastUpdated, "2026-12-14");
   assert.equal(policy.privacyUrl, "https://migo.test/privacy");
   assert.equal(policy.retentionDays, 180);
 });

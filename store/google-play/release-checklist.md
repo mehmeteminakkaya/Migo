@@ -5,7 +5,9 @@
 - [x] `migo-api` Worker'ını Cloudflare'a yayınla.
 - [x] Android `MIGO_BACKEND_URL` değerini canlı Worker adresiyle doğrula.
 - [x] Canlı `/health`, `/privacy`, `/terms`, `/support` ve `/v1/legal` uçlarını aç.
-- [x] NVIDIA kariyer analizi, koç ve CV analizi isteklerini canlı serviste dene.
+- [ ] NVIDIA kariyer analizi, koç ve CV analizi isteklerini canlı serviste dene.
+      (Önceki onay geçersiz: canlı Worker eski modellerde 502/410 döndürüyor. Yeni varsayılan modelle
+      yeniden deploy edip üç uç noktayı tekrar doğrula.)
 - [x] Üniversite ve program aramasını farklı yazım örnekleriyle dene.
 - [x] D1 anonim kasa oluşturma, okuma ve silme akışını canlı serviste doğrula.
 - [ ] Aynı AI ve profil silme akışlarını fiziksel Android cihazda dene.
@@ -30,10 +32,20 @@
 - [ ] Data Safety formunu `data-safety-tr.md` envanteriyle eşleştir.
 - [ ] Gizlilik politikası URL'sini canlı `/privacy` sayfasına ayarla.
 - [ ] Veri silme açıklamasında uygulama içindeki yolu belirt.
-- [x] Mağaza açıklamasını, uygulama ikonunu, telefon ekran görüntülerini ve 1024×500
-      özellik grafiğini hazırla.
+- [ ] Mağaza açıklamasını, uygulama ikonunu, telefon ekran görüntülerini ve 1024×500
+      özellik grafiğini hazırla. (Henüz tamamlanmadı: açıklama yeniden düzenlendi, görsellerin
+      güncel Rota arayüzüyle ve aşağıdaki ölçü şartlarıyla yeniden kontrol edilmesi gerekiyor.)
+- [ ] 512×512 px, 32-bit PNG uygulama ikonu (Play yüksek çözünürlüklü ikon) hazır.
+- [ ] Telefon ekran görüntüleri en boy oranı 2:1'i aşmıyor (uzun kenar ≤ 2 × kısa kenar,
+      her kenar 320–3840 px) ve güncel arayüzü gösteriyor.
 - [ ] Hazır mağaza görsellerini Play Console'a yükle.
 - [ ] Geliştirici adı, destek e-postası ve destek URL'sini tamamla.
+- [ ] Gizlilik sayfasındaki İletişim bölümünün (Mehmet Emin Akkaya, `mehmeteminakkaya12@gmail.com`)
+      canlı `/privacy` sayfasında göründüğünü ve Play Console geliştirici e-postasıyla aynı
+      olduğunu doğrula (kod hazır; Worker deploy edilince canlıya çıkar).
+- [ ] Koç, kariyer önerisi ve günlük öneri kartlarındaki "Yanıtı bildir" eylemini fiziksel cihazda
+      dene: e-posta uygulaması doğru alıcı ve yanıt metniyle açılmalı (Play AI üretimli içerik
+      politikası için uygulama içi bildirim yolu).
 - [ ] Hesabın kapalı test şartına tabi olup olmadığını Console'da kontrol et; tabi ise
       gereken test kullanıcısı ve süre koşulunu tamamla.
 
@@ -49,6 +61,7 @@
 
 ## Şu anki yayın engelleri
 
+- Canlı Worker'ın AI uç noktaları çalışmıyor (502/410); güncel modelle yeniden deploy gerekli.
 - Upload keystore oluşturulması ve imzalı release AAB.
 - Play Console geliştirici iletişim bilgileri ve Data Safety beyanının kesinleştirilmesi.
 - Gerçek cihaz/iç test geri bildirimi.
