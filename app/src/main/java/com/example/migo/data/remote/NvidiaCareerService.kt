@@ -231,11 +231,29 @@ object NvidiaCareerService {
         history: List<CoachMessage>,
         question: String
     ): String {
+        // Koçun genel geçer değil, kullanıcının planına bağlı cevap verebilmesi için bağlam.
+        val openTasks = session.tasks.filter { it.id !in session.completedTaskIds }
+        val currentTask = openTasks.firstOrNull()
         val payload = JSONObject()
             .put("targetCareer", session.targetCareer)
             .put("department", session.profile.department)
+            .put("classLevel", session.profile.classLevel)
             .put("skills", JSONArray(session.skills))
+            .put("interests", JSONArray(session.interests.take(6)))
+            .put("progress", JSONObject()
+                .put("done", session.tasks.count { it.id in session.completedTaskIds })
+                .put("total", session.tasks.size)
+                .put("streak", session.streakCount))
+            .put("upcomingTasks", JSONArray(openTasks.drop(1).take(3).map { it.title }))
             .put("question", question)
+            .apply {
+                if (currentTask != null) {
+                    put("currentTask", JSONObject()
+                        .put("title", currentTask.title)
+                        .put("description", currentTask.description)
+                        .put("minutes", currentTask.durationMinutes))
+                }
+            }
             .put(
                 "history",
                 JSONArray().apply {
@@ -288,11 +306,29 @@ object NvidiaCareerService {
             "missing_keywords":[""],"rewritten_bullets":[""]}.
             Bilgi uydurma; eksik sayılar için [sonuç] yaz. CV:
         """.trimIndent() + "\n" + cvText.take(650)
+        // Koçun genel geçer değil, kullanıcının planına bağlı cevap verebilmesi için bağlam.
+        val openTasks = session.tasks.filter { it.id !in session.completedTaskIds }
+        val currentTask = openTasks.firstOrNull()
         val payload = JSONObject()
             .put("targetCareer", session.targetCareer)
             .put("department", session.profile.department)
+            .put("classLevel", session.profile.classLevel)
             .put("skills", JSONArray(session.skills))
+            .put("interests", JSONArray(session.interests.take(6)))
+            .put("progress", JSONObject()
+                .put("done", session.tasks.count { it.id in session.completedTaskIds })
+                .put("total", session.tasks.size)
+                .put("streak", session.streakCount))
+            .put("upcomingTasks", JSONArray(openTasks.drop(1).take(3).map { it.title }))
             .put("question", question)
+            .apply {
+                if (currentTask != null) {
+                    put("currentTask", JSONObject()
+                        .put("title", currentTask.title)
+                        .put("description", currentTask.description)
+                        .put("minutes", currentTask.durationMinutes))
+                }
+            }
             .put("history", JSONArray())
         val wrapper = JSONObject(
             executeBackendRequest("/v1/coach", payload, 65_000)

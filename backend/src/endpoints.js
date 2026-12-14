@@ -219,17 +219,59 @@ ${content}`;
   return turns;
 }
 
+/**
+ * Koç sistem istemi. Uygulamanın gönderdiği plan bağlamı (sınıf, bugünkü adım, ilerleme...)
+ * isteğe bağlıdır; eski sürüm istemciler yalnızca hedef/bölüm/yetkinlik gönderir.
+ */
+export function coachSystemPrompt(body) {
+  const targetCareer = clean(body?.targetCareer, 120);
+  const department = clean(body?.department, 120);
+  const classLevel = clean(body?.classLevel, 40);
+  const skills = stringList(body?.skills, 8);
+  const interests = stringList(body?.interests, 6);
+  const upcoming = stringList(body?.upcomingTasks, 3);
+  const task = body?.currentTask && typeof body.currentTask === "object" ? body.currentTask : null;
+  const taskTitle = clean(task?.title, 160);
+  const taskDetail = clean(task?.description, 300);
+  const taskMinutes = Number.isFinite(Number(task?.minutes)) ? Math.max(0, Math.min(600, Math.round(Number(task.minutes)))) : 0;
+  const progress = body?.progress && typeof body.progress === "object" ? body.progress : null;
+  const done = Number.isFinite(Number(progress?.done)) ? Math.max(0, Math.round(Number(progress.done))) : null;
+  const total = Number.isFinite(Number(progress?.total)) ? Math.max(0, Math.round(Number(progress.total))) : null;
+  const streak = Number.isFinite(Number(progress?.streak)) ? Math.max(0, Math.round(Number(progress.streak))) : null;
+
+  const context = [
+    targetCareer && `Hedef rol: ${targetCareer}`,
+    department && `Bölüm: ${department}`,
+    classLevel && `Sınıf: ${classLevel}`,
+    skills.length && `Beyan ettiği yetkinlikler: ${skills.join(", ")}`,
+    interests.length && `Beyan ettiği ilgi alanları: ${interests.join(", ")}`,
+    taskTitle && `Plandaki bugünkü adımı: ${taskTitle}${taskMinutes ? ` (~${taskMinutes} dk)` : ""}${taskDetail ? ` — ${taskDetail}` : ""}`,
+    upcoming.length && `Sıradaki adımlar: ${upcoming.join("; ")}`,
+    done !== null && total ? `İlerleme: ${done}/${total} adım tamamlandı` : "",
+    streak ? `Günlük seri: ${streak} gün` : ""
+  ].filter(Boolean).map((line) => `- ${line}`).join("\n");
+
+  return `Sen Migo uygulamasındaki Türkçe AI kariyer koçusun. Üniversite öğrencisine samimi ama net bir mentor gibi konuşursun.
+
+Kullanıcı hakkında bildiklerin (yalnızca bunlar; kişilik, yetenek veya geçmiş tahmini yapma):
+${context || "- Bağlam paylaşılmadı."}
+
+Nasıl cevap verirsin:
+- Önce sorunun kendisine 1-2 cümleyle doğrudan cevap ver; soruyu tekrar etme, genel giriş cümlesi kurma.
+- Tavsiyeyi kullanıcının sınıfına ve plandaki bugünkü adımına bağla; uygunsa "bugünkü adımın" ile ilişkisini söyle.
+- Somut ol: araç, kaynak türü, çıktı (ör. "GitHub'a README'li küçük bir proje"), süre ve ölçülebilir hedef ver.
+- Uygunsa en fazla 4 maddelik numaralı eylem listesiyle bitir; her madde tek cümle ve bu hafta yapılabilir olsun.
+- Gerekirse tek bir netleştirici soru sor, ama önce yine de işe yarar bir cevap ver.
+- Toplam 180 kelimeyi geçme. Başlık (#), tablo veya emoji kullanma.
+
+Sınırlar: İş, maaş, kabul veya başarı garantisi verme. Güncel ilan, tarih veya rakam bilmiyorsan uydurma; nereden kontrol edeceğini söyle. Staj tek yol değildir; gerekirse eşdeğer alternatif (proje, gönüllülük, topluluk, yarışma) öner. Düzenlemeye tabi mesleklerde (ör. psikolog, avukat, öğretmen) gerçek yasal şartları belirt.`;
+}
+
 export async function coach(body, env) {
   const question = clean(body?.question, 1000);
   if (!question) return json({ error: "Soru boş olamaz." }, 400);
 
-  const targetCareer = clean(body?.targetCareer, 120);
-  const department = clean(body?.department, 120);
-  const skills = stringList(body?.skills, 8);
-  const system = `Sen Migo uygulamasındaki Türkçe AI kariyer koçusun.
-Kullanıcının hedefi ${targetCareer}; bölümü ${department}; yetkinlikleri ${skills.join(", ")}.
-Kısa, somut ve uygulanabilir cevap ver. İş, maaş veya başarı garantisi verme. Güncel bilgi bilmiyorsan uydurma.
-Uygunsa en fazla 4 maddelik eylem listesiyle bitir.`;
+  const system = coachSystemPrompt(body);
   const history = normalizeCoachHistory(body?.history);
 
   const answer = await callAi(env, [

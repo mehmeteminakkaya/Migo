@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import worker from "../src/index.js";
 import { safeHashEquals } from "../src/auth.js";
-import { normalizeCoachHistory } from "../src/endpoints.js";
+import { coachSystemPrompt, normalizeCoachHistory } from "../src/endpoints.js";
 
 const installationId = "test_installation_1234567890";
 const syncSecret = "abcdefghijklmnopqrstuvwxyzABCDEFGH1234567890_-";
@@ -714,4 +714,33 @@ test("scheduled retention deletes expired anonymous vaults", async () => {
   await Promise.all(pending);
 
   assert.equal(database.size(), 0);
+});
+
+test("coach prompt grounds answers in the user's plan context", () => {
+  const prompt = coachSystemPrompt({
+    targetCareer: "Android Geliştirici",
+    department: "Bilgisayar Mühendisliği",
+    classLevel: "3. sınıf",
+    skills: ["Kotlin"],
+    interests: ["Mobil"],
+    currentTask: { title: "Kotlin yetkinliğini kanıtla", description: "Küçük bir uygulama yap", minutes: 45 },
+    upcomingTasks: ["README yaz", "LinkedIn güncelle"],
+    progress: { done: 2, total: 30, streak: 4 }
+  });
+  assert.match(prompt, /Sınıf: 3\. sınıf/);
+  assert.match(prompt, /bugünkü adımı: Kotlin yetkinliğini kanıtla \(~45 dk\)/);
+  assert.match(prompt, /Sıradaki adımlar: README yaz; LinkedIn güncelle/);
+  assert.match(prompt, /İlerleme: 2\/30/);
+  assert.match(prompt, /Günlük seri: 4 gün/);
+  // Content rules are product/legal requirements and must stay in the prompt.
+  assert.match(prompt, /garantisi verme/);
+  assert.match(prompt, /Staj tek yol değildir/);
+  assert.match(prompt, /Düzenlemeye tabi mesleklerde/);
+});
+
+test("coach prompt still works for older clients without plan context", () => {
+  const prompt = coachSystemPrompt({ targetCareer: "Veri Analisti", currentTask: "bozuk", progress: 5 });
+  assert.match(prompt, /Hedef rol: Veri Analisti/);
+  assert.doesNotMatch(prompt, /bugünkü adımı:/);
+  assert.doesNotMatch(prompt, /İlerleme:/);
 });
