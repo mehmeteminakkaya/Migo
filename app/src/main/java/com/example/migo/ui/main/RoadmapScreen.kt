@@ -59,8 +59,9 @@ internal fun RoadmapScreen(
 ) {
     val tasks = session.effectiveTasks()
     val completedTaskIds = session.effectiveCompletedTaskIds()
-    val planActions = session.actionPlan?.weeks?.flatMap { it.actions }.orEmpty()
-    val progressIds = if (planActions.isNotEmpty()) planActions.map { it.id } else tasks.map { it.id }
+    // Ana sayfa ile aynı liste: plan varsa plan adımları + CV görevleri.
+    val planActionIds = session.actionPlan?.weeks?.flatMap { it.actions }.orEmpty().map { it.id }.toSet()
+    val progressIds = tasks.map { it.id }
     val completedCount = progressIds.count { it in completedTaskIds }
     val total = progressIds.size.coerceAtLeast(1)
     val progress = completedCount.toFloat() / total
@@ -128,12 +129,15 @@ internal fun RoadmapScreen(
             Spacer(Modifier.height(22.dp))
         }
 
-        Text(
-            if (plan == null) "Başlangıç adımları" else "Destek görevleri",
-            style = MaterialTheme.typography.titleLarge
-        )
-        Spacer(Modifier.height(10.dp))
-        val supportingTasks = if (plan == null) tasks else tasks.take(4)
+        // Plan varken burada yalnızca planda olmayan görevler (CV analizinden eklenenler) listelenir.
+        val supportingTasks = if (plan == null) tasks else tasks.filter { it.id !in planActionIds }
+        if (supportingTasks.isNotEmpty()) {
+            Text(
+                if (plan == null) "Başlangıç adımları" else "CV'den eklenen görevler",
+                style = MaterialTheme.typography.titleLarge
+            )
+            Spacer(Modifier.height(10.dp))
+        }
         supportingTasks.forEachIndexed { index, task ->
             RoadmapTaskCard(
                 step = index + 1,

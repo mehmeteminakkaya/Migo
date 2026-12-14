@@ -282,7 +282,30 @@ fun MainShell(
     }
 }
 
+/**
+ * Kullanıcının görev listesi; Ana sayfa patikası, Planım, profil sayıları ve hatırlatıcı hep bunu kullanır.
+ * 30 günlük plan oluşturulduysa tek kaynak plandır (+ CV analizinden eklenen görevler); yoksa
+ * sınıfa göre üretilen başlangıç adımları gösterilir.
+ */
 internal fun CareerSession.effectiveTasks(): List<CareerTask> {
+    val trLocale = Locale.forLanguageTag("tr-TR")
+    val planTasks = actionPlan?.weeks.orEmpty().flatMap { week ->
+        week.actions.map { action ->
+            CareerTask(
+                id = action.id,
+                title = action.title,
+                category = week.focus.ifBlank { "Hafta ${week.number}" },
+                durationMinutes = action.durationMinutes,
+                description = action.description
+            )
+        }
+    }
+    if (planTasks.isNotEmpty()) {
+        val cvTasks = tasks.filter { it.id.startsWith(CV_TASK_ID_PREFIX) }.map(CareerTaskPlanner::normalize)
+        return (planTasks + cvTasks)
+            .distinctBy { it.id }
+            .distinctBy { it.title.lowercase(trLocale) }
+    }
     val planned = CareerTaskPlanner.build(
         targetCareer = targetCareer,
         nextSteps = analysis.nextSteps,
@@ -329,6 +352,9 @@ internal fun dateKey(calendar: Calendar): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
 
 private const val MAX_SAVED_COACH_MESSAGES = 50
+
+/** CV analizinden plana eklenen görevlerin kimlik öneki (bkz. CareerModels `cv_` id üretimi). */
+internal const val CV_TASK_ID_PREFIX = "cv_"
 
 private enum class MainTab(val label: String, @DrawableRes val icon: Int) {
     HOME("Ana Sayfa", ClayArt.tabHome),
