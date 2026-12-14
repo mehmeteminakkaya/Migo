@@ -1,20 +1,20 @@
-import { FALLBACK_MODEL, MAX_AI_RULES_CHARS, MODEL_TIMEOUT_MS, NVIDIA_ENDPOINT, PRIMARY_MODEL } from "./config.js";
+import { AI_ENDPOINT, FALLBACK_MODEL, MAX_AI_RULES_CHARS, MODEL_TIMEOUT_MS, PRIMARY_MODEL } from "./config.js";
 import { UserFacingError, logEvent } from "./http.js";
 import { clean, parseJsonObject } from "./text.js";
 
-export async function callNvidia(env, messages, maxTokens, temperature) {
+export async function callAi(env, messages, maxTokens, temperature, { json = false } = {}) {
   let lastError;
-  const models = [env.NVIDIA_PRIMARY_MODEL || PRIMARY_MODEL, env.NVIDIA_FALLBACK_MODEL || FALLBACK_MODEL];
+  const models = [env.AI_PRIMARY_MODEL || PRIMARY_MODEL, env.AI_FALLBACK_MODEL || FALLBACK_MODEL];
   for (const [attempt, model] of models.entries()) {
     const isFallback = attempt > 0;
     const startedAt = Date.now();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
     try {
-      const response = await fetch(NVIDIA_ENDPOINT, {
+      const response = await fetch(AI_ENDPOINT, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${env.NVIDIA_API_KEY}`,
+          Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`,
           "Content-Type": "application/json"
         },
         signal: controller.signal,
@@ -25,8 +25,11 @@ export async function callNvidia(env, messages, maxTokens, temperature) {
           temperature,
           top_p: 0.85,
           stream: false,
-          // "Düşünen" Nemotron modelleri token bütçesini akıl yürütmeye harcayıp cevabı boş bırakabilir.
-          ...(/nemotron/i.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {})
+          // DeepSeek'te düşünme modu varsayılan olarak açıktır; açıkken temperature/top_p yok sayılır
+          // ve token bütçesi akıl yürütmeye gider. Kısa, yapılandırılmış yanıtlar için kapatıyoruz.
+          thinking: { type: "disabled" },
+          // JSON modu istemde "JSON" kelimesi geçmesini ister; tüm JSON istemleri bunu içerir.
+          ...(json ? { response_format: { type: "json_object" } } : {})
         })
       });
       if (!response.ok) throw new UserFacingError(`AI sağlayıcı hatası: ${response.status}`);
@@ -51,10 +54,10 @@ export async function callNvidia(env, messages, maxTokens, temperature) {
 }
 
 // Modelin kesilmiş/bozuk JSON üretmesi olağandır; kullanıcıya hata göstermeden önce bir kez daha dene.
-export async function callNvidiaJson(env, messages, maxTokens, temperature) {
+export async function callAiJson(env, messages, maxTokens, temperature) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const output = await callNvidia(env, messages, maxTokens, temperature);
+    const output = await callAi(env, messages, maxTokens, temperature, { json: true });
     try {
       return parseJsonObject(output);
     } catch (error) {

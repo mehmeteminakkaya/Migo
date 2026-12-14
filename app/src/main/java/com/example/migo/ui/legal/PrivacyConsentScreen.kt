@@ -104,7 +104,7 @@ fun PrivacyConsentScreen(
         ConsentInfoCard(
             icon = Icons.Rounded.AutoAwesome,
             title = "Profil ve AI koçu",
-            description = "Adın, eğitim bilgilerin, kariyer hedefin ve mesajların kişisel öneriler için Cloudflare üzerinden NVIDIA AI'a gönderilebilir."
+            description = "Adın, eğitim bilgilerin, kariyer hedefin ve mesajların kişisel öneriler için Cloudflare üzerinden yurt dışındaki DeepSeek AI hizmetine (Çin) gönderilebilir."
         )
         Spacer(modifier = Modifier.height(10.dp))
         ConsentInfoCard(

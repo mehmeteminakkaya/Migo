@@ -93,7 +93,7 @@ function createMemoryDb() {
 
 function env(overrides = {}) {
   return {
-    NVIDIA_API_KEY: "test-key",
+    DEEPSEEK_API_KEY: "test-key",
     INSTALLATION_TOKEN_SECRET: "test-installation-token-secret",
     CLIENT_AI_RATE_LIMITER: allowLimiter,
     NETWORK_AI_RATE_LIMITER: allowLimiter,
@@ -613,10 +613,14 @@ test("safeHashEquals returns false (not throws) for equal-length strings with di
   assert.equal(safeHashEquals(undefined, "abc"), false);
 });
 
-test("model selection: Nemotron defaults disable thinking; NVIDIA_*_MODEL vars override without a redeploy", async () => {
+test("model selection: DeepSeek defaults with thinking off and JSON mode; AI_*_MODEL vars override without a redeploy", async () => {
   const originalFetch = globalThis.fetch;
   const bodies = [];
-  globalThis.fetch = async (_url, init) => {
+  const urls = [];
+  const auth = [];
+  globalThis.fetch = async (url, init) => {
+    urls.push(String(url));
+    auth.push(init.headers.Authorization);
     bodies.push(JSON.parse(init.body));
     return new Response(JSON.stringify({
       choices: [{ message: { content: JSON.stringify({
@@ -631,15 +635,26 @@ test("model selection: Nemotron defaults disable thinking; NVIDIA_*_MODEL vars o
   );
   try {
     assert.equal((await call(env())).status, 200);
-    assert.match(bodies[0].model, /nemotron/i);
-    assert.deepEqual(bodies[0].chat_template_kwargs, { enable_thinking: false });
+    assert.equal(urls[0], "https://api.deepseek.com/chat/completions");
+    assert.equal(auth[0], "Bearer test-key");
+    assert.equal(bodies[0].model, "deepseek-flash");
+    assert.deepEqual(bodies[0].thinking, { type: "disabled" });
+    assert.deepEqual(bodies[0].response_format, { type: "json_object" });
 
-    assert.equal((await call(env({ NVIDIA_PRIMARY_MODEL: "vendor/other-model" }))).status, 200);
-    assert.equal(bodies[1].model, "vendor/other-model");
-    assert.equal("chat_template_kwargs" in bodies[1], false);
+    assert.equal((await call(env({ AI_PRIMARY_MODEL: "deepseek-v4-pro" }))).status, 200);
+    assert.equal(bodies[1].model, "deepseek-v4-pro");
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("AI endpoints return 503 when the DeepSeek key is not configured", async () => {
+  const response = await worker.fetch(
+    post("/v1/daily-insight", JSON.stringify({ targetCareer: "Android Geliştirici", dateKey: "2026-08-21" })),
+    env({ DEEPSEEK_API_KEY: undefined }),
+    {}
+  );
+  assert.equal(response.status, 503);
 });
 
 test("daily-insight retries once when the model returns truncated JSON, then succeeds", async () => {

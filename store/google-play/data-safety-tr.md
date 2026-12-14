@@ -1,7 +1,7 @@
 # Google Play Data Safety çalışma taslağı
 
 Bu belge mevcut Migo kodunun teknik envanteridir. Play Console yanıtları gönderilmeden
-önce Cloudflare ve NVIDIA ile geçerli sözleşmeler/veri saklama koşulları doğrulanmalıdır.
+önce Cloudflare ve DeepSeek ile geçerli sözleşmeler/veri saklama koşulları doğrulanmalıdır.
 
 ## Genel yanıtlar
 
@@ -29,12 +29,12 @@ kullanmamayı seçebilir (Play'de "Users can choose whether this data is collect
 
 | Play kategorisi / veri türü | Migo örneği | Zorunlu mu | Toplanıyor / paylaşılıyor | Geçici işleme | Amaç | Saklama |
 |---|---|---|---|---|---|---|
-| Kişisel bilgiler / Ad (Personal info / Name) | Ad ve soyad | Zorunlu (profil kurulumu) | Toplanıyor; AI analiz isteğinde NVIDIA'ya aktarılabilir | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; kullanıcı silene veya 180 gün etkinlik olmayana kadar |
-| Kişisel bilgiler / Diğer bilgiler (Personal info / Other info) | Üniversite, bölüm/program, sınıf | Zorunlu (kariyer analizi) | Toplanıyor; AI isteğinde NVIDIA'ya aktarılır | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; aynı süre |
+| Kişisel bilgiler / Ad (Personal info / Name) | Ad ve soyad | Zorunlu (profil kurulumu) | Toplanıyor; AI analiz isteğinde DeepSeek'e (Çin) aktarılabilir | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; kullanıcı silene veya 180 gün etkinlik olmayana kadar |
+| Kişisel bilgiler / Diğer bilgiler (Personal info / Other info) | Üniversite, bölüm/program, sınıf | Zorunlu (kariyer analizi) | Toplanıyor; AI isteğinde DeepSeek'e (Çin) aktarılır | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; aynı süre |
 | Cihaz veya diğer kimlikler (Device or other IDs) | Uygulamanın ürettiği rastgele kurulum kimliği (`x-migo-installation`) | Zorunlu (her AI/eşitleme isteği) | Toplanıyor; yalnızca Cloudflare | Hayır | Uygulama işlevi, güvenlik/kötüye kullanımı önleme (kota) | Kurulum ve D1 kasa kaydı boyunca |
-| Uygulama etkinliği / Diğer uygulama içi işlemler (App activity / Other actions) | Hedef kariyer, görevler, tamamlanan adımlar, seri | Zorunlu (yol haritası) | Toplanıyor; gerektiğinde AI isteğinde NVIDIA | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; aynı süre |
-| Uygulama etkinliği / Diğer kullanıcı tarafından oluşturulan içerik (App activity / Other user-generated content) | AI koç mesajları | İsteğe bağlı (koç kullanılmazsa toplanmaz) | Toplanıyor; yanıt üretiminde NVIDIA | Hayır | Uygulama işlevi | Son 50 mesaj D1 kasasında |
-| Uygulama etkinliği / Diğer kullanıcı tarafından oluşturulan içerik | CV PDF'inden cihazda çıkarılan metin | İsteğe bağlı (CV analizi kullanılmazsa toplanmaz) | Toplanıyor; Worker üzerinden NVIDIA'ya iletilir | **Evet — geçici işlenir (processed ephemerally)**; Migo D1'e yazılmaz, PDF hiç yüklenmez | Uygulama işlevi | Saklanmaz |
+| Uygulama etkinliği / Diğer uygulama içi işlemler (App activity / Other actions) | Hedef kariyer, görevler, tamamlanan adımlar, seri | Zorunlu (yol haritası) | Toplanıyor; gerektiğinde AI isteğinde DeepSeek | Hayır | Uygulama işlevi, kişiselleştirme | D1 kasası; aynı süre |
+| Uygulama etkinliği / Diğer kullanıcı tarafından oluşturulan içerik (App activity / Other user-generated content) | AI koç mesajları | İsteğe bağlı (koç kullanılmazsa toplanmaz) | Toplanıyor; yanıt üretiminde DeepSeek | Hayır | Uygulama işlevi | Son 50 mesaj D1 kasasında |
+| Uygulama etkinliği / Diğer kullanıcı tarafından oluşturulan içerik | CV PDF'inden cihazda çıkarılan metin | İsteğe bağlı (CV analizi kullanılmazsa toplanmaz) | Toplanıyor; Worker üzerinden DeepSeek'e iletilir | **Evet — geçici işlenir (processed ephemerally)**; Migo D1'e yazılmaz, PDF hiç yüklenmez | Uygulama işlevi | Saklanmaz |
 | Uygulama etkinliği / Diğer kullanıcı tarafından oluşturulan içerik | CV analizinden plana eklenen görev metinleri | İsteğe bağlı (kullanıcı "plana ekle" derse) | Toplanıyor; oturumla birlikte D1'e eşitlenir | Hayır | Uygulama işlevi | D1 kasası; aynı süre |
 
 **CV'den türeyen görevler (önemli):** CV analizindeki öneriler kullanıcı tarafından plana görev
@@ -66,11 +66,13 @@ uygundur. Reklam, pazarlama ve analiz amacı mevcut kodda kullanılmıyor.
 
 ## Gönderimden önce açık kararlar
 
-1. NVIDIA NIM hesabındaki istek/içerik saklama ve model eğitimi ayarlarını kontrol et.
+1. DeepSeek API'nin istek/içerik saklama ve model eğitimi koşullarını (DeepSeek Open Platform
+   şartları ve gizlilik politikası) kontrol et. Veriler Çin'deki sunuculara aktarılır; KVKK
+   kapsamında yurt dışına aktarım için gerekli dayanağı (açık rıza / standart sözleşme) netleştir.
 2. Cloudflare gözlemlenebilirlik loglarında istek gövdesi tutulmadığını doğrula. Worker'ın kendi
    olayları (`ai_request`, `ai_model_call`) yalnızca yol, durum kodu, süre ve model adı içerir;
    kullanıcı içeriği veya kimlik yazmaz.
-3. Cloudflare ve NVIDIA'nın Play tanımında yalnızca “hizmet sağlayıcı” olup olmadığını
+3. Cloudflare ve DeepSeek'in Play tanımında yalnızca “hizmet sağlayıcı” olup olmadığını
    geçerli sözleşmeler üzerinden teyit et; buna göre “paylaşılan veri” kutularını kesinleştir.
 4. Mağaza geliştirici e-postasını (`mehmeteminakkaya12@gmail.com`) gizlilik sayfasındaki İletişim
    bölümüyle eşleştir (sayfa bu adresi artık içeriyor; canlıya deploy sonrası doğrula).

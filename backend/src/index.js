@@ -69,7 +69,7 @@ export default {
 
     const { limited, token } = await enforceAiRateLimits(request, env, url.pathname);
     if (limited) return withInstallationToken(limited, token);
-    if (!env.NVIDIA_API_KEY) {
+    if (!env.DEEPSEEK_API_KEY) {
       return withInstallationToken(json({ error: "Sunucu AI yapılandırması eksik." }, 503), token);
     }
 

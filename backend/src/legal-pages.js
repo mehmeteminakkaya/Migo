@@ -25,7 +25,7 @@ const documents = {
       </section>
       <section>
         <h2>Verilerin kullanım amacı ve aktarımlar</h2>
-        <p>Profil, hedef ve mesaj içerikleri kişiselleştirilmiş yanıt oluşturmak için Migo'nun Cloudflare Worker altyapısına gönderilir. AI yanıtı gereken istekler NVIDIA NIM hizmetine aktarılır. Eğitim kurumu ve program araması için YÖK Atlas verileri kullanılır.</p>
+        <p>Profil, hedef ve mesaj içerikleri kişiselleştirilmiş yanıt oluşturmak için Migo'nun Cloudflare Worker altyapısına gönderilir. AI yanıtı gereken istekler DeepSeek API'sine aktarılır. DeepSeek Çin merkezli bir hizmettir; bu nedenle bu içerikler yurt dışına aktarılmış olur. Eğitim kurumu ve program araması için YÖK Atlas verileri kullanılır.</p>
         <p>PDF dosyasının kendisi Migo sunucusunda saklanmaz. Metin cihazda çıkarılır; analiz için yalnızca çıkarılan metin AI hizmetine gönderilir ve Migo'nun D1 veritabanına yazılmaz.</p>
         <p>Kariyer detayında gösterilen maaş aralıkları, AI modelinin ürettiği genel bir tahmindir; resmî istatistik, maaş anketi veya doğrulanmış bir kaynaktan alınmaz ve kesin bilgi olarak değerlendirilmemelidir.</p>
       </section>

@@ -1,5 +1,5 @@
 import { UserFacingError, json } from "./http.js";
-import { callNvidia, callNvidiaJson, withAiCoachRules } from "./nvidia.js";
+import { callAi, callAiJson, withAiCoachRules } from "./ai.js";
 import { clampInt, clean, stringList } from "./text.js";
 
 export async function careerAnalysis(body, env) {
@@ -27,7 +27,7 @@ Tam olarak 5 önerilen ilgi/odak alanı, 5 geliştirilmesi önerilen yetkinlik, 
     selfReportedInterests: interests,
     selfReportedSkills: skills
   };
-  const parsed = await callNvidiaJson(env, [
+  const parsed = await callAiJson(env, [
     { role: "system", content: system },
     { role: "user", content: `Bu öğrenci için kariyer analizi hazırla: ${JSON.stringify(student)}` }
   ], 1400, 0.35);
@@ -61,7 +61,7 @@ ve 3 ilk 90 gün adımı üret. Yanıt tamamen Türkçe olsun.`;
     branchTitle,
     branchReason: clean(branch.reason, 500)
   };
-  const parsed = await callNvidiaJson(env, [
+  const parsed = await callAiJson(env, [
     { role: "system", content: system },
     { role: "user", content: `Bu kariyer dalı için künye hazırla: ${JSON.stringify(student)}` }
   ], 900, 0.35);
@@ -120,7 +120,7 @@ Yanıt tamamen Türkçe olsun.`;
     branchRequirements: stringList(branch.requirements, 8),
     completedTasks
   };
-  const parsed = await callNvidiaJson(env, [
+  const parsed = await callAiJson(env, [
     { role: "system", content: withAiCoachRules(system, body) },
     { role: "user", content: `Bu öğrenci için 30 günlük eylem planı hazırla: ${JSON.stringify(student)}` }
   ], 3600, 0.4);
@@ -180,7 +180,7 @@ Yanıt tamamen Türkçe olsun.`;
     nextTask: clean(body?.nextTask, 160),
     completionPercent: clampInt(body?.completionPercent, 0, 100, 0)
   };
-  const parsed = await callNvidiaJson(env, [
+  const parsed = await callAiJson(env, [
     { role: "system", content: system },
     { role: "user", content: `Bugün için kısa bir kariyer içgörüsü hazırla: ${JSON.stringify(student)}` }
   ], 350, 0.5);
@@ -232,7 +232,7 @@ Kısa, somut ve uygulanabilir cevap ver. İş, maaş veya başarı garantisi ver
 Uygunsa en fazla 4 maddelik eylem listesiyle bitir.`;
   const history = normalizeCoachHistory(body?.history);
 
-  const answer = await callNvidia(env, [
+  const answer = await callAi(env, [
     { role: "system", content: withAiCoachRules(system, body) },
     ...history,
     { role: "user", content: question }
@@ -269,7 +269,7 @@ export async function cvAnalysis(body, env) {
     department,
     cvText
   };
-  const parsed = await callNvidiaJson(env, [
+  const parsed = await callAiJson(env, [
     { role: "system", content: system },
     { role: "user", content: "Bu CV metnini analiz et: " + JSON.stringify(candidate) }
   ], 1300, 0.25);

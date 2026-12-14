@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Migo (Turkish UI, application ID `com.migo.kariyer`) is an Android career-planning app for university
 students, paired with a Cloudflare Worker backend. The app uses YÖK Atlas program data and an
-NVIDIA-NIM-backed AI to build a personalized career map, 30-day action plans, a daily coach, and CV
-analysis. All AI/network logic is server-side — the Android app never talks to NVIDIA directly, and no
+DeepSeek-backed AI to build a personalized career map, 30-day action plans, a daily coach, and CV
+analysis. All AI/network logic is server-side — the Android app never talks to DeepSeek directly, and no
 API key is embedded in the APK.
 
 Two independently versioned projects live in this repo:
@@ -54,7 +54,7 @@ pnpm install
 pnpm dev                          # wrangler dev (local Worker)
 pnpm test                         # node --test (backend/test/*.test.js)
 pnpm check                        # wrangler deploy --dry-run && wrangler check startup
-.\deploy-auth.cmd                 # interactive: prompts for CF API token, deploys, applies D1 migrations, sets NVIDIA_API_KEY secret if missing, verifies live endpoints, writes MIGO_BACKEND_URL into ../local.properties
+.\deploy-auth.cmd                 # interactive: prompts for CF API token, deploys, applies D1 migrations, stops if the DEEPSEEK_API_KEY secret is missing (add it first with `cloudflare.cmd secret put DEEPSEEK_API_KEY`), verifies live endpoints, writes MIGO_BACKEND_URL into ../local.properties
 ```
 Git Bash: use `bash ./deploy.sh` instead of `deploy-auth.cmd` (same flow, different shell).
 
@@ -91,7 +91,7 @@ feature (`ui/legal`, `ui/profile`, `ui/analysis`, `ui/main`), not by screen name
   vault (`/v1/sync/session`); `MainActivity` pulls on privacy-consent grant and pushes (debounced by
   ~900ms) whenever the session changes.
 - `data/remote/AiCoachRules.kt` — loads a bundled ruleset (from `assets/`) that's sent to the backend as
-  `aiRules` and merged into system prompts server-side (see `withAiCoachRules` in `backend/src/nvidia.js`)
+  `aiRules` and merged into system prompts server-side (see `withAiCoachRules` in `backend/src/ai.js`)
   to steer content quality without needing a backend redeploy for prompt tweaks.
 - `data/local/MigoPreferences.kt` — `SharedPreferences` wrapper; session JSON is encrypted at rest via
   `LocalDataCipher` before storage, with a one-time migration path for pre-encryption data
@@ -116,7 +116,7 @@ a `StoreAssetSeedReceiver` for generating store screenshots — these are never 
 Cloudflare Worker, no framework. `index.js` only routes (manual `if` chain in `fetch`, plus the `scheduled`
 cron handler); the rest is split by concern: `config.js` (constants), `http.js` (`json`, errors, logging),
 `text.js` (sanitizing helpers), `auth.js` (installation tokens, rate limits, secret hashing), `sync.js`
-(D1 vault), `nvidia.js` (model calls + aiRules), `education.js` (YÖK Atlas proxy), `endpoints.js` (the six
+(D1 vault), `ai.js` (model calls + aiRules), `education.js` (YÖK Atlas proxy), `endpoints.js` (the six
 AI endpoints and their prompts/`normalize*` logic).
 
 - **Auth model**: every AI (`/v1/*` POST) and sync (`/v1/sync/session`) request must carry
@@ -127,7 +127,7 @@ AI endpoints and their prompts/`normalize*` logic).
   (`CLIENT_AI_RATE_LIMITER` / `NETWORK_AI_RATE_LIMITER` for AI endpoints, `SYNC_RATE_LIMITER` for sync),
   declared in `wrangler.jsonc`. `enforceAiRateLimits` fails closed if a binding is missing.
   Configured limits (see `wrangler.jsonc`): 12/min per install, 15/min per network IP for AI; 60/min per install for sync.
-- **AI calls** (`callNvidia` / `callNvidiaJson` in `nvidia.js`) try the primary model, then the fallback (defaults in `config.js`, overridable without a redeploy via the Worker vars `NVIDIA_PRIMARY_MODEL` / `NVIDIA_FALLBACK_MODEL`). **NVIDIA retires models fast** (410 Gone): `mistral-small-4` and `llama-3.3-70b-instruct` are already gone; the current default is `nvidia/nemotron-3.5-lightning-30b-a3b`, a reasoning model, so `enable_thinking:false` is sent for Nemotron or it returns empty content. Endpoints ask for JSON in the prompt; `callNvidiaJson` parses it with `parseJsonObject` and retries once on unreadable/truncated JSON (watch `maxTokens`: a too-small budget truncates the action plan). Each has a `normalize*` function that clamps lengths and throws on incomplete output. Every AI system prompt is Turkish
+- **AI calls** (`callAi` / `callAiJson` in `ai.js`) go to the DeepSeek API (`https://api.deepseek.com`, OpenAI-compatible) with secret `DEEPSEEK_API_KEY`. They try the primary model, then the fallback (defaults `deepseek-flash` / `deepseek-v4-pro` in `config.js`, overridable without a redeploy via the Worker vars `AI_PRIMARY_MODEL` / `AI_FALLBACK_MODEL`). DeepSeek's thinking mode is on by default, so every call sends `thinking: {type: "disabled"}`; JSON endpoints also send `response_format: {type: "json_object"}`, which requires the word "JSON" in the prompt. `callAiJson` parses with `parseJsonObject` and retries once on unreadable/truncated JSON (watch `maxTokens`). DeepSeek is China-based: the privacy page and consent screen disclose the cross-border transfer — keep that if the provider changes again. Each endpoint has a `normalize*` function that clamps lengths and throws on incomplete output. Every AI system prompt is Turkish
   and encodes hard content rules directly in the prompt text (no personality/skill inference beyond declared
   profile data, internships framed as optional with equivalent alternatives, no fabricated job/salary
   guarantees, regulated professions must state real requirements) — when touching prompts, preserve these
@@ -163,7 +163,7 @@ persisted locally (encrypted) and optionally mirrored to the Worker's D1 vault f
   `data/model/CareerModels.kt` (JSON parsing) for the matching contract, and keep old-field
   compatibility aliases (see the `strengths`/`careers` fields in `normalizeCareerAnalysis`) when you
   can't guarantee simultaneous rollout.
-- Never hardcode or reintroduce the NVIDIA API key (or any secret) on the Android side; it is a
+- Never hardcode or reintroduce the DeepSeek API key (or any secret) on the Android side; it is a
   Cloudflare Worker secret only, set via `wrangler secret` (or the `deploy-auth` script's prompt).
 - When adding a new AI-backed endpoint or changing a prompt, keep the JSON-schema-forced tool-call
   pattern and add a `normalize*` function that clamps list lengths / truncates text and throws on

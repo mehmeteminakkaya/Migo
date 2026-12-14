@@ -5,7 +5,7 @@
 - [x] `migo-api` Worker'ını Cloudflare'a yayınla.
 - [x] Android `MIGO_BACKEND_URL` değerini canlı Worker adresiyle doğrula.
 - [x] Canlı `/health`, `/privacy`, `/terms`, `/support` ve `/v1/legal` uçlarını aç.
-- [ ] NVIDIA kariyer analizi, koç ve CV analizi isteklerini canlı serviste dene.
+- [ ] DeepSeek ile kariyer analizi, koç ve CV analizi isteklerini canlı serviste dene.
       (Önceki onay geçersiz: canlı Worker eski modellerde 502/410 döndürüyor. Yeni varsayılan modelle
       yeniden deploy edip üç uç noktayı tekrar doğrula.)
 - [x] Üniversite ve program aramasını farklı yazım örnekleriyle dene.
