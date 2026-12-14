@@ -36,14 +36,19 @@ Yeni görüntü üretirsen aynı kuralı uygula: oran ≤ 2:1, alfa kanalı yok.
 
 ### Uygulama simgesi
 
-`icon-512.png`, adaptif launcher simgesinin birebir karşılığıdır: arka plan
-`app/src/main/res/drawable/ic_launcher_background.xml` içindeki `#FAFBFF`, ön plan
-`drawable-nodpi/migo_logo_foreground.png` ve `ic_launcher_foreground.xml`'deki 108 dp üzerinden
-8 dp kenar boşluğu (logo, merkezdeki %66 güvenli alanın içinde kalır). Kare ve tam dolu; köşe
-yuvarlama ve gölgeyi Google Play kendisi uygular.
+`icon-512.png`, adaptif launcher simgesinin karşılığıdır: gök mavisi `#3B8EF0` zemin
+(`drawable/ic_launcher_background.xml`) üzerinde Blender'da render edilen kil Migo maskotu
+(`drawable-nodpi/migo_icon_foreground.webp`, kaynak `tools/clay/clay_assets.py` içindeki `app_icon`).
+Kare ve tam dolu; köşe yuvarlama ve gölgeyi Google Play kendisi uygular.
 
-Görselleri tekrar üretmek için debug APK'yı yükledikten sonra sentetik profili şu komutla
-uygulama sürecinde oluştur:
+### Özellik grafiği
+
+`feature-graphic-1024x500.png`, uygulamadaki kil görsellerden (maskot, patika durakları) ve
+paketlenmiş Baloo 2 / Nunito fontlarından üretilir; ayrı bir tasarım dosyası yoktur.
+
+Görselleri tekrar üretmek için debug APK'yı yükle, uygulama verisini temizle
+(`adb shell pm clear com.migo.kariyer`; aksi hâlde bulut senkronu eski demo oturumunu geri çekebilir)
+ve sentetik profili şu komutla uygulama sürecinde oluştur:
 
 ```powershell
 adb shell run-as com.migo.kariyer am broadcast `

@@ -85,9 +85,10 @@ internal fun storeDemoSession() = CareerSession(
             CareerTask("network", "Bir Android geliştiriciyle bağlantı kur", "Network", 20),
             CareerTask("market", "Üç güncel Android ilanını incele", "Araştırma", 25)
         ),
-        completedTaskIds = setOf("interview"),
+        // Mağaza görselleri tutarlı görünsün: plandan iki adım bitmiş, seri bugün de sürüyor.
+        completedTaskIds = setOf("interview", "preview_w1_a1", "preview_w1_a2"),
         streakCount = 4,
-        lastCompletionDate = "2026-07-20",
+        lastCompletionDate = com.example.migo.ui.main.dateKey(java.util.Calendar.getInstance()),
         actionPlan = CareerActionPlan(
             title = "Android için 30 günlük rota",
             objective = "Bir ay içinde yayınlanabilir bir mobil ürün ve anlatılabilir portföy kanıtı oluştur.",
@@ -220,6 +221,13 @@ internal fun storeDemoSession() = CareerSession(
         coachMessages = listOf(
             CoachMessage("Merhaba Deniz! Android Geliştirici hedefin için bugün net bir adım seçelim.", false),
             CoachMessage("Portföyümde ilk olarak neyi göstermeliyim?", true),
-            CoachMessage("Tek bir güçlü proje seç: problemi, kararlarını ve ölçülebilir sonucu kısa başlıklarla anlat. İlk ekran görüntüsünde ürünün değerini görünür yap.", false)
+            CoachMessage(
+                "Tek bir güçlü proje en iyi başlangıç; bugünkü adımın da tam bu: Kotlin yetkinliğini kanıtlamak.\n" +
+                    "1. Bu hafta 2-3 ekranlı küçük bir uygulama seç, örneğin ders programı takipçisi.\n" +
+                    "2. GitHub'a README ile koy: problem, verdiğin kararlar ve iki ekran görüntüsü.\n" +
+                    "3. README'ye ölçülebilir bir sonuç ekle, örneğin test sayısı ya da açılış süresi.\n" +
+                    "4. Bağlantıyı CV'ne ve LinkedIn öne çıkanlarına ekle.",
+                false
+            )
         )
     )
