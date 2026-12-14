@@ -171,7 +171,13 @@ def ground_shadows():
     for o in bpy.context.scene.objects:
         if o.type in ("MESH", "CURVE", "META") and not o.is_shadow_catcher:
             ev = o.evaluated_get(dg)
-            zs += [(ev.matrix_world @ Vector(c)).z for c in ev.bound_box]
+            if o.type == "CURVE":
+                # Eğri nesnelerinin bound_box'u güvenilmez (ör. -1.25 gibi sahte bir alt sınır): gerçek köşeleri kullan.
+                me = ev.to_mesh()
+                zs += [(ev.matrix_world @ v.co).z for v in me.vertices]
+                ev.to_mesh_clear()
+            else:
+                zs += [(ev.matrix_world @ Vector(c)).z for c in ev.bound_box]
     if zs:
         for o in bpy.context.scene.objects:
             if o.is_shadow_catcher:
@@ -185,42 +191,63 @@ def render(name):
     print("WROTE", p)
 
 # ------------------------------------------------------------------ assetler
+def glow(base, strength):
+    """Kil malzemesinin içten parlayan kopyası (fenerin camı, ekran ışıkları)."""
+    key = "glow_%s_%s" % (base, strength)
+    if key in _mats:
+        return key
+    m = clay(base).copy(); m.name = key
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Emission Color"].default_value = hex_rgb(PAL[base])
+    b.inputs["Emission Strength"].default_value = strength
+    _mats[key] = m
+    return key
+
 def mascot(pose="idle"):
-    """Migo: yuvarlak, hafif ezik bir hamur yolcu; sırtında küçük çanta, başında kâşif şapkası."""
-    body = sphere((0, 0, 0), 0.9, "orange", scale=(1.0, 0.92, 0.95)); wobble(body, 0.03, 2)
-    sphere((0, -0.55, -0.15), 0.42, "cream", scale=(1.1, 0.5, 0.9))  # karın
-    eyes(0, -0.78, 0.25, 0.27, 0.15)
-    if pose == "think":
-        tube([(-0.12, -0.88, -0.04), (0.12, -0.88, -0.02)], 0.035, "ink")  # düşünceli ağız
-        for i, (x, z, r) in enumerate(((0.85, 0.95, 0.07), (1.02, 1.12, 0.1), (1.2, 1.32, 0.14))):
-            sphere((x, -0.4, z), r, "white")  # düşünce baloncukları
-    elif pose == "wave":
-        sphere((0, -0.88, -0.06), 0.1, "ink", scale=(1.2, 0.4, 0.8))  # açık ağız sevinç
+    """Migo: yolu aydınlatan küçük kil fener. Camı içten parlar, yüzü camın üzerindedir."""
+    lit = glow("sun", 0.55 if pose == "think" else 0.9)
+    cyl((0, 0, -0.12), 0.55, 0.95, lit, bevel=0.24)                      # parlayan cam gövde
+    sphere((0, 0, 0.46), 0.5, "ink", scale=(1, 1, 0.45))                   # kubbe
+    cyl((0, 0, 0.38), 0.61, 0.12, "ink", bevel=0.04)                      # üst çember
+    sphere((0, 0, 0.7), 0.09, "orange")                                    # tepe topuzu
+    torus((0, 0, 0.86), 0.2, 0.05, "ink", rot=(math.pi / 2, 0, 0))        # tutamak
+    cyl((0, 0, -0.66), 0.61, 0.16, "ink", bevel=0.05)                     # taban
+    torus((0, 0, 0.3), 0.6, 0.045, "orange")                               # turuncu bant
+    for sx in (-1, 1):
+        cyl((sx * 0.56, 0, -0.12), 0.05, 0.95, "ink", bevel=0.01)           # yan çubuklar
+        sphere((sx * 0.26, -0.05, -0.86), 0.16, "ink", scale=(1.2, 1.4, 0.6))  # ayak
+        sphere((sx * 0.3, -0.53, -0.22), 0.07, "pink", scale=(1, 0.4, 0.7))   # yanak
+    # gözler
+    for sx in (-1, 1):
+        sphere((sx * 0.18, -0.52, 0.02), 0.12, "white", scale=(1, 0.6, 1.2))
+        dz = 0.06 if pose == "think" else -0.01
+        dx = 0.03 if pose == "think" else 0.02
+        sphere((sx * 0.18 + dx, -0.58, 0.02 + dz), 0.066, "ink", scale=(1, 0.6, 1.2))
+    if pose == "wave":
+        sphere((0, -0.55, -0.24), 0.09, "ink", scale=(1.3, 0.4, 0.9))      # açık ağız sevinç
+        sphere((-0.68, -0.15, -0.22), 0.13, "ink", scale=(0.8, 0.8, 1.2))   # sol kol aşağıda
+        sphere((0.72, -0.14, 0.02), 0.13, "ink", scale=(0.75, 0.75, 1.6))   # sağ kol el sallıyor
+        bpy.context.object.rotation_euler = (0, 0.55, 0)
+    elif pose == "think":
+        tube([(-0.09, -0.57, -0.22), (0.09, -0.57, -0.2)], 0.03, "ink")       # düşünceli ağız
+        sphere((-0.68, -0.15, -0.22), 0.13, "ink", scale=(0.8, 0.8, 1.2))
+        sphere((0.36, -0.6, -0.36), 0.12, "ink", scale=(0.9, 0.8, 0.9))     # çenede el
+        for x, z, r in ((0.78, 0.72, 0.07), (0.95, 0.9, 0.1), (1.14, 1.1, 0.14)):
+            sphere((x, -0.3, z), r, "white")                                 # düşünce baloncukları
     else:
-        tube([(-0.16, -0.86, 0.0), (0, -0.92, -0.08), (0.16, -0.86, 0.0)], 0.035, "ink")  # gülümseme
-    for sx in (-1, 1):
-        sphere((sx * 0.5, -0.72, 0.02), 0.09, "pink", scale=(1, 0.4, 0.7))  # yanak
-        sphere((sx * 0.48, -0.1, -0.85), 0.22, "orange", scale=(1.2, 1.3, 0.55))  # ayak
-        if pose == "wave" and sx == 1:
-            sphere((0.86, -0.32, 0.28), 0.2, "orange", scale=(0.75, 0.75, 1.6)); bpy.context.object.rotation_euler = (0, -0.45, 0)  # el sallayan kol
-        elif pose == "think" and sx == 1:
-            sphere((0.3, -0.85, -0.32), 0.17, "orange", scale=(0.9, 0.8, 0.9))  # çenede el
-        else:
-            sphere((sx * 0.8, -0.45, -0.35), 0.19, "orange", scale=(0.8, 0.8, 1.1))  # kol
-    box((0, 0.75, 0.05), (0.9, 0.35, 0.95), "mint", bevel=0.12)  # çanta
-    for sx in (-1, 1):
-        tube([(sx * 0.42, -0.05, 0.62), (sx * 0.62, -0.5, 0.3), (sx * 0.55, -0.62, -0.25)], 0.05, "mint")  # askı
-    cyl((0.55, -0.68, -0.18), 0.16, 0.06, "sun", rot=(math.pi / 2, 0, 0), bevel=0.02)  # pusula
-    cyl((0.55, -0.72, -0.18), 0.11, 0.02, "white", rot=(math.pi / 2, 0, 0), bevel=0.005)
-    cyl((0, 0, 0.82), 0.62, 0.08, "sun", bevel=0.03)  # şapka siperi
-    sphere((0, 0, 0.92), 0.42, "sun", scale=(1, 1, 0.55))
-    torus((0, 0, 0.9), 0.43, 0.05, "brown")
-    shadow_disc(-0.98, 0.9); frame(3.0, (0.12, 0, 0.12))
+        tube([(-0.11, -0.55, -0.17), (0, -0.59, -0.25), (0.11, -0.55, -0.17)], 0.03, "ink")  # gülümseme
+        for sx in (-1, 1):
+            sphere((sx * 0.68, -0.15, -0.22), 0.13, "ink", scale=(0.8, 0.8, 1.2))
+    shadow_disc(-0.95, 0.8)
+    if pose == "think":
+        frame(2.85, (0.17, 0, 0.12))   # düşünce baloncukları için yer
+    else:
+        frame(2.45, (0.04 if pose == "wave" else 0, 0, 0.04))
 
 def app_icon():
     """Uygulama ikonu ön planı: adaptive icon güvenli alanına (108dp içinde ~66dp) sığan maskot."""
     mascot("idle")
-    frame(4.7, (0.06, 0, 0.1), elev=10)
+    frame(3.75, (0, 0, -0.02), elev=10)
 
 def coin(mat, edge):
     cyl((0, 0, -0.18), 1.0, 0.36, edge, bevel=0.12)  # alt kalınlık (basılabilir his)

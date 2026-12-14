@@ -274,7 +274,7 @@ private fun WelcomeBrand(animate: Boolean, play: Boolean) {
         ClayArt.mascotWave,
         size = 180.dp,
         modifier = Modifier.dropIn(delayMillis = 60, enabled = animate, play = play),
-        contentDescription = "Migo maskotu el sallıyor",
+        contentDescription = "Migo, kil fener maskotu, el sallıyor",
         amplitude = 8.dp
     )
     Text(
