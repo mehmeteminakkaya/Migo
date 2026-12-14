@@ -32,7 +32,16 @@ export async function callAi(env, messages, maxTokens, temperature, { json = fal
           ...(json ? { response_format: { type: "json_object" } } : {})
         })
       });
-      if (!response.ok) throw new UserFacingError(`AI sağlayıcı hatası: ${response.status}`);
+      if (!response.ok) {
+        // Teşhis için yalnızca sağlayıcının yapısal hata kodu/türü loglanır; serbest metin (istem yankısı olabilir) loglanmaz.
+        let code;
+        try {
+          const err = JSON.parse(await response.text())?.error;
+          code = String(err?.code || err?.type || "").slice(0, 60) || undefined;
+        } catch { /* gövde JSON değil */ }
+        logEvent("ai_provider_error", { model, status: response.status, code });
+        throw new UserFacingError(`AI sağlayıcı hatası: ${response.status}`);
+      }
       const payload = await response.json();
       const content = payload?.choices?.[0]?.message?.content?.trim();
       if (!content) throw new UserFacingError("AI boş yanıt verdi.");
