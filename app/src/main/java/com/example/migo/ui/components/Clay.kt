@@ -163,7 +163,8 @@ object ClayTones {
 private val LipHeight = 5.dp
 
 /**
- * Kalın, basılabilir 3B buton. Yükseklik dudak dahil [height] + 5 dp'dir.
+ * Kalın, basılabilir 3B buton. Yükseklik dudak dahil [height] + 5 dp'dir. Metin olduğu gibi yazılır
+ * (büyük harfe çevrilmez; ekran okuyucu ve testler aynı metni görür).
  * [leading] verilirse metnin soluna konur (ör. ClayImage).
  */
 @Composable
@@ -218,9 +219,9 @@ fun ClayButton(
                 Spacer(Modifier.width(10.dp))
             }
             Text(
-                text = text.uppercase(java.util.Locale.forLanguageTag("tr")),
+                text = text,
                 color = t.content,
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, letterSpacing = 0.6.sp),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = MigoOutfit, fontWeight = FontWeight.Bold, fontSize = 18.sp),
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )

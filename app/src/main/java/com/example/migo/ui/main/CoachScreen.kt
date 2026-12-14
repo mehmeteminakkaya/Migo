@@ -1,12 +1,12 @@
 package com.example.migo.ui.main
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,23 +35,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.RecordVoiceOver
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,13 +54,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.migo.data.model.CareerSession
 import com.example.migo.data.model.CoachMessage
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.theme.ClayMint
+import com.example.migo.ui.theme.ClayOrange
+import com.example.migo.ui.theme.ClayRed
+import com.example.migo.ui.theme.ClayRedSoft
+import com.example.migo.ui.theme.ClaySky
+import com.example.migo.ui.theme.ClayViolet
+import com.example.migo.ui.theme.ClayVioletShade
+import com.example.migo.ui.theme.ClayVioletSoft
 
 /** A coach question that could not be answered; kept out of the saved thread and offered for retry. */
 internal data class CoachFailure(val question: String, val message: String)
@@ -118,9 +119,7 @@ internal fun CoachScreen(
 
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -130,12 +129,7 @@ internal fun CoachScreen(
             }
 
             if (messages.size == 1) {
-                item {
-                    CoachQuickActions(
-                        onQuestion = sendQuestion,
-                        enabled = !isLoading
-                    )
-                }
+                item { CoachQuickActions(onQuestion = sendQuestion, enabled = !isLoading) }
             }
 
             if (failure != null && !isLoading) {
@@ -151,9 +145,7 @@ internal fun CoachScreen(
             if (isLoading) {
                 item { CoachThinkingCard() }
             } else if (messages.size > 2 && !messages.last().isFromUser) {
-                item {
-                    CoachFollowUpActions(onQuestion = sendQuestion)
-                }
+                item { CoachFollowUpActions(onQuestion = sendQuestion) }
             }
         }
 
@@ -168,77 +160,40 @@ internal fun CoachScreen(
 
 @Composable
 private fun CoachFailureCard(failure: CoachFailure, onRetry: () -> Unit, onDismiss: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                "Sorun gönderilemedi",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.error
-            )
-            Text(
-                "“${failure.question}”",
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                failure.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onRetry) { Text("Tekrar dene") }
-                TextButton(onClick = onDismiss) { Text("Vazgeç") }
-            }
+    ClayCard(modifier = Modifier.fillMaxWidth(), color = ClayRedSoft, borderColor = ClayRed.copy(alpha = 0.5f)) {
+        Text("Sorun gönderilemedi", style = MaterialTheme.typography.titleMedium, color = Color(0xFF6B120B))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "“${failure.question}”",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF2B2340),
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(failure.message, style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B120B))
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ClayButton("Tekrar dene", onClick = onRetry, height = 44.dp, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            TextButton(onClick = onDismiss) { Text("Vazgeç", style = MaterialTheme.typography.labelLarge) }
         }
     }
 }
 
 @Composable
-private fun CoachHeader(
-    targetCareer: String,
-    onNewConversation: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 11.dp)
-    ) {
+private fun CoachHeader(targetCareer: String, onNewConversation: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                Modifier.size(56.dp).clip(CircleShape).background(ClayVioletSoft),
                 contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Migo AI Koç",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+            ) { ClayImage(ClayArt.mascot, 52.dp) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Migo AI Koç", style = MaterialTheme.typography.titleLarge)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(ClayMint))
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         "Çevrimiçi • Kişisel kariyer koçun",
                         style = MaterialTheme.typography.bodySmall,
@@ -247,342 +202,189 @@ private fun CoachHeader(
                 }
             }
             IconButton(onClick = onNewConversation) {
-                Icon(
-                    Icons.Rounded.Refresh,
-                    contentDescription = "Yeni sohbet",
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Icon(Icons.Rounded.Refresh, contentDescription = "Yeni sohbet", tint = ClayViolet)
             }
         }
-
-        Spacer(modifier = Modifier.height(9.dp))
-        Surface(
-            color = Color.Transparent,
-            shape = RoundedCornerShape(4.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(ClayVioletSoft)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 11.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Rounded.Star,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    "Aktif hedef",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(7.dp))
-                Text(
-                    targetCareer,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            ClayImage(ClayArt.xp, 26.dp)
+            Spacer(Modifier.width(6.dp))
+            Text("Aktif hedef", style = MaterialTheme.typography.labelMedium, color = Color(0xFF4A4263))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                targetCareer,
+                style = MaterialTheme.typography.labelLarge,
+                color = ClayVioletShade,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+    Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.outline))
 }
 
 @Composable
 private fun CoachMessageCard(message: CoachMessage, reportable: Boolean) {
-    if (message.isFromUser) {
-        UserMessageBubble(message.text)
-    } else {
-        CoachAnswerCard(message.text, reportable = reportable)
-    }
+    if (message.isFromUser) UserMessageBubble(message.text) else CoachAnswerCard(message.text, reportable = reportable)
 }
 
 @Composable
 private fun UserMessageBubble(text: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.primary,
-            shape = RoundedCornerShape(
-                topStart = 4.dp,
-                topEnd = 4.dp,
-                bottomStart = 4.dp,
-                bottomEnd = 0.dp
-            ),
-            modifier = Modifier.fillMaxWidth(0.82f)
-        ) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
+        Box(Modifier.fillMaxWidth(0.82f), contentAlignment = Alignment.CenterEnd) {
             Text(
                 text = text,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                color = MaterialTheme.colorScheme.onPrimary,
-                lineHeight = 21.sp
+                modifier = Modifier
+                    .clip(shape)
+                    .background(ClayViolet)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                color = Color.White,
+                style = MaterialTheme.typography.bodyLarge
             )
         }
     }
 }
+
+@Composable
+private fun CoachAvatar() {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(ClayVioletSoft),
+        contentAlignment = Alignment.Center
+    ) { ClayImage(ClayArt.mascot, 38.dp) }
+}
+
+private val CoachBubbleShape = RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
 
 @Composable
 private fun CoachAnswerCard(text: String, reportable: Boolean) {
     val content = remember(text) { parseCoachContent(text) }
 
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Rounded.AutoAwesome,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(15.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        CoachAvatar()
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
             if (content.intro.isNotBlank()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shape = RoundedCornerShape(
-                        topStart = 2.dp,
-                        topEnd = 14.dp,
-                        bottomStart = 14.dp,
-                        bottomEnd = 14.dp
-                    )
-                ) {
-                    Text(
-                        content.intro,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 21.sp
-                    )
-                }
+                Text(
+                    content.intro,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CoachBubbleShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(2.dp, MaterialTheme.colorScheme.outline, CoachBubbleShape)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
 
             if (content.steps.isNotEmpty()) {
-                if (content.intro.isNotBlank()) Spacer(modifier = Modifier.height(12.dp))
+                if (content.intro.isNotBlank()) Spacer(Modifier.height(12.dp))
                 content.steps.forEachIndexed { index, step ->
-                    CoachTimelineStep(
-                        step = step,
-                        index = index,
-                        isLast = index == content.steps.lastIndex
-                    )
+                    CoachTimelineStep(step = step, isLast = index == content.steps.lastIndex)
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Rounded.Bolt,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        "Hepsini birden değil, bugün yalnızca ilk adımı tamamla.",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    "Hepsini birden değil, bugün yalnızca ilk adımı tamamla.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ClayOrange,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
 
-            if (reportable) {
-                ReportAiContentButton(aiText = text)
-            }
+            if (reportable) ReportAiContentButton(aiText = text)
         }
     }
 }
 
 @Composable
-private fun CoachTimelineStep(
-    step: CoachStep,
-    index: Int,
-    isLast: Boolean
-) {
-    val accent = MaterialTheme.colorScheme.primary
-
-    Row(modifier = Modifier.fillMaxWidth()) {
+private fun CoachTimelineStep(step: CoachStep, isLast: Boolean) {
+    Row(Modifier.fillMaxWidth()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(accent),
+                Modifier.size(34.dp).clip(CircleShape).background(ClayViolet),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    step.number.toString(),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.labelLarge
-                )
+                Text(step.number.toString(), color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
             if (!isLast) {
-                Box(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .height(70.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
+                Box(Modifier.width(4.dp).height(70.dp).clip(RoundedCornerShape(2.dp)).background(ClayVioletSoft))
             }
         }
-        Spacer(modifier = Modifier.width(11.dp))
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .padding(bottom = if (isLast) 4.dp else 12.dp),
-            color = Color.Transparent,
-            shape = RoundedCornerShape(4.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.width(10.dp))
+        ClayCard(
+            modifier = Modifier.weight(1f).padding(bottom = if (isLast) 6.dp else 12.dp),
+            contentPadding = PaddingValues(12.dp),
+            corner = 16.dp
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    step.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accent
-                )
-                if (step.detail.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        step.detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 19.sp
-                    )
-                }
+            Text(step.title, style = MaterialTheme.typography.titleMedium, color = ClayVioletShade)
+            if (step.detail.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(step.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
 @Composable
-private fun CoachQuickActions(
-    onQuestion: (String) -> Unit,
-    enabled: Boolean
-) {
+private fun CoachQuickActions(onQuestion: (String) -> Unit, enabled: Boolean) {
     val prompts = listOf(
-        CoachPrompt(Icons.Rounded.Map, "Yol haritam", "Nereden başlayacağını netleştir", "Bana adım adım kariyer yol haritası çıkar."),
-        CoachPrompt(Icons.Rounded.Bolt, "Bugünün görevi", "Hemen yapabileceğin tek adım", "Bugün hedefim için ne yapmalıyım?"),
-        CoachPrompt(Icons.Rounded.Description, "CV güçlendir", "Profilini daha etkili yap", "CV'mi güçlendirmek için öneriler ver."),
-        CoachPrompt(Icons.Rounded.RecordVoiceOver, "Mülakat provası", "Sorulara birlikte hazırlan", "Hedef rolüm için mülakat provası yapalım.")
+        CoachPrompt(ClayArt.tabPlan, "Yol haritam", "Nereden başlayacağını netleştir", "Bana adım adım kariyer yol haritası çıkar."),
+        CoachPrompt(ClayArt.streak, "Bugünün görevi", "Hemen yapabileceğin tek adım", "Bugün hedefim için ne yapmalıyım?"),
+        CoachPrompt(ClayArt.tabTools, "CV güçlendir", "Profilini daha etkili yap", "CV'mi güçlendirmek için öneriler ver."),
+        CoachPrompt(ClayArt.mic, "Mülakat provası", "Sorulara birlikte hazırlan", "Hedef rolüm için mülakat provası yapalım.")
     )
 
     Column {
-        Text(
-            "Ne üzerinde çalışalım?",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
+        Text("Ne üzerinde çalışalım?", style = MaterialTheme.typography.titleLarge)
         Text(
             "Bir kart seç, Migo senin için planlasın.",
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         prompts.chunked(2).forEach { rowPrompts ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 rowPrompts.forEach { prompt ->
-                    CoachPromptCard(
-                        prompt = prompt,
-                        onClick = { onQuestion(prompt.question) },
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f)
-                    )
+                    ClayCard(
+                        modifier = Modifier.weight(1f).heightIn(min = 140.dp),
+                        contentPadding = PaddingValues(14.dp),
+                        onClick = if (enabled) ({ onQuestion(prompt.question) }) else null
+                    ) {
+                        ClayImage(prompt.art, 48.dp)
+                        Spacer(Modifier.height(6.dp))
+                        Text(prompt.title, style = MaterialTheme.typography.titleMedium)
+                        Text(prompt.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
-        }
-    }
-}
-
-@Composable
-private fun CoachPromptCard(
-    prompt: CoachPrompt,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .heightIn(min = 126.dp)
-            .clickable(enabled = enabled, onClick = onClick),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(6.dp)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Icon(
-                prompt.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                prompt.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                prompt.subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 17.sp
-            )
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
 private fun CoachThinkingCard() {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
+            Modifier.size(40.dp).clip(CircleShape).background(ClayVioletSoft),
             contentAlignment = Alignment.Center
+        ) { ClayImage(ClayArt.mascotThink, 38.dp) }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier
+                .clip(CoachBubbleShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(2.dp, MaterialTheme.colorScheme.outline, CoachBubbleShape)
         ) {
-            Icon(
-                Icons.Rounded.AutoAwesome,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(15.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(10.dp))
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shape = RoundedCornerShape(
-                topStart = 2.dp,
-                topEnd = 14.dp,
-                bottomStart = 14.dp,
-                bottomEnd = 14.dp
-            )
-        ) {
-            CoachTypingDots(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp))
+            CoachTypingDots(Modifier.padding(horizontal = 18.dp, vertical = 16.dp))
         }
     }
 }
@@ -590,26 +392,23 @@ private fun CoachThinkingCard() {
 @Composable
 private fun CoachTypingDots(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "coach-typing")
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(3) { index ->
-            val alpha by transition.animateFloat(
-                initialValue = 0.25f,
+            val lift by transition.animateFloat(
+                initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 560, delayMillis = index * 150, easing = LinearEasing),
+                    animation = tween(durationMillis = 420, delayMillis = index * 140, easing = LinearEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "dot_$index"
             )
             Box(
-                modifier = Modifier
-                    .size(7.dp)
+                Modifier
+                    .padding(bottom = (6 * lift).dp)
+                    .size(9.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = alpha))
+                    .background(ClayViolet.copy(alpha = 0.4f + 0.6f * lift))
             )
         }
     }
@@ -618,26 +417,31 @@ private fun CoachTypingDots(modifier: Modifier = Modifier) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CoachFollowUpActions(onQuestion: (String) -> Unit) {
-    Column {
-        Text(
-            "Devam etmek ister misin?",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AssistChip(
-                onClick = { onQuestion("Bu önerileri 7 günlük uygulanabilir bir plana çevir.") },
-                shape = RoundedCornerShape(4.dp),
-                label = { Text("7 günlük plan") }
-            )
-            AssistChip(
-                onClick = { onQuestion("İlk adımı daha detaylı anlat.") },
-                shape = RoundedCornerShape(4.dp),
-                label = { Text("İlk adımı aç") }
-            )
+    Column(Modifier.padding(start = 48.dp)) {
+        Text("Devam etmek ister misin?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FollowUpChip("7 günlük plan") { onQuestion("Bu önerileri 7 günlük uygulanabilir bir plana çevir.") }
+            FollowUpChip("İlk adımı aç") { onQuestion("İlk adımı daha detaylı anlat.") }
         }
     }
+}
+
+@Composable
+private fun FollowUpChip(label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = ClayVioletShade,
+        modifier = Modifier
+            .clip(shape)
+            .background(ClayVioletSoft)
+            .border(2.dp, ClayViolet.copy(alpha = 0.5f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    )
 }
 
 @Composable
@@ -647,10 +451,11 @@ private fun CoachComposer(
     onSend: () -> Unit,
     enabled: Boolean
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    val canSend = input.isNotBlank() && enabled
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.outline))
         Row(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
                 .navigationBarsPadding()
@@ -662,41 +467,44 @@ private fun CoachComposer(
                 onValueChange = onInputChange,
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Hedefinle ilgili bir şey sor…") },
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(18.dp),
                 maxLines = 4,
-                enabled = enabled
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = onSend,
-                enabled = input.isNotBlank() && enabled,
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (input.isNotBlank() && enabled) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        }
-                    )
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.Send,
-                    contentDescription = "Gönder",
-                    tint = if (input.isNotBlank() && enabled) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                enabled = enabled,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedBorderColor = ClaySky,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                    focusedContainerColor = MaterialTheme.colorScheme.background
                 )
+            )
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(54.dp)) {
+                Box(
+                    Modifier.matchParentSize().padding(top = 4.dp).clip(CircleShape)
+                        .background(if (canSend) ClayVioletShade else MaterialTheme.colorScheme.outline)
+                )
+                IconButton(
+                    onClick = onSend,
+                    enabled = canSend,
+                    modifier = Modifier
+                        .size(50.dp)
+                        .align(Alignment.TopCenter)
+                        .clip(CircleShape)
+                        .background(if (canSend) ClayViolet else MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.Send,
+                        contentDescription = "Gönder",
+                        tint = if (canSend) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
 }
 
 private data class CoachPrompt(
-    val icon: ImageVector,
+    @DrawableRes val art: Int,
     val title: String,
     val subtitle: String,
     val question: String

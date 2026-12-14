@@ -1,5 +1,18 @@
 package com.example.migo.ui.main
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.PaddingValues
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayDivider
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.theme.ClayMint
+import com.example.migo.ui.theme.ClayOrange
+import com.example.migo.ui.theme.ClayOrangeSoft
+import com.example.migo.ui.theme.ClayRed
+import com.example.migo.ui.theme.ClayRedSoft
+import com.example.migo.ui.theme.ClaySky
+import com.example.migo.ui.theme.ClaySkyShade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,13 +79,15 @@ import com.example.migo.data.remote.MigoLegalLinks
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProfileOverviewScreen(session: CareerSession, onOpenSettings: () -> Unit) {
+    val tasks = session.effectiveTasks()
+    val done = session.effectiveCompletedTaskIds().count { id -> tasks.any { it.id == id } }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -83,65 +98,42 @@ internal fun ProfileOverviewScreen(session: CareerSession, onOpenSettings: () ->
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Surface(
-                onClick = onOpenSettings,
-                color = Color.Transparent,
-                shape = RoundedCornerShape(4.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Icon(
-                    Icons.Rounded.Settings,
-                    contentDescription = "Ayarlar",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(9.dp).size(20.dp)
-                )
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Rounded.Settings, contentDescription = "Ayarlar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
-        Surface(
+        Spacer(modifier = Modifier.height(16.dp))
+        ClayCard(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primary,
-            shape = RoundedCornerShape(4.dp)
+            color = ClaySky,
+            borderColor = ClaySky,
+            lipColor = ClaySkyShade
         ) {
-            Row(
-                modifier = Modifier.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.15f)),
+                    Modifier.size(84.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)),
                     contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        session.profile.fullName.take(1).uppercase(),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                ) { ClayImage(ClayArt.mascotWave, 80.dp) }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         session.profile.fullName,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = Color.White,
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         session.profile.department,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f),
+                        color = Color.White.copy(alpha = 0.92f),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         session.profile.university,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.62f),
+                        color = Color.White.copy(alpha = 0.8f),
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -152,8 +144,15 @@ internal fun ProfileOverviewScreen(session: CareerSession, onOpenSettings: () ->
 
         Spacer(modifier = Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ProfileCompactInfo(Icons.Rounded.Flag, "Hedef meslek", session.targetCareer, Modifier.weight(1f))
-            ProfileCompactInfo(Icons.Rounded.CalendarMonth, "Eğitim aşaması", session.profile.classLevel, Modifier.weight(1f))
+            ProfileStat(ClayArt.streak, "${session.currentStreak()}", "günlük seri", Modifier.weight(1f))
+            ProfileStat(ClayArt.nodeDone, "$done", "tamamlanan adım", Modifier.weight(1f))
+            ProfileStat(ClayArt.xp, "${done * 10}", "puan", Modifier.weight(1f))
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ProfileCompactInfo(ClayArt.tabPlan, "Hedef meslek", session.targetCareer, Modifier.weight(1f))
+            ProfileCompactInfo(ClayArt.laptop, "Eğitim aşaması", session.profile.classLevel, Modifier.weight(1f))
         }
 
         if (session.interests.isNotEmpty()) {
@@ -161,8 +160,8 @@ internal fun ProfileOverviewScreen(session: CareerSession, onOpenSettings: () ->
             Text("Bölümündeki branşlar", style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(10.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 session.interests.forEach { ProfileTag(it) }
             }
@@ -172,39 +171,18 @@ internal fun ProfileOverviewScreen(session: CareerSession, onOpenSettings: () ->
             Spacer(modifier = Modifier.height(22.dp))
             Text("Bu aşamanın gelişim alanları", style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(10.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(6.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                    session.skills.forEach { SkillProfileRow(it) }
-                }
+            ClayCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 6.dp)) {
+                session.skills.forEach { SkillProfileRow(it) }
             }
         }
 
         Spacer(modifier = Modifier.height(22.dp))
-        Surface(
-            onClick = onOpenSettings,
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(6.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Rounded.Settings,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
+        ClayCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenSettings, contentPadding = PaddingValues(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ClayImage(ClayArt.nodeLocked, 44.dp)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Ayarlar", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("Ayarlar", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Gizlilik, veri ve hesap",
                         style = MaterialTheme.typography.bodySmall,
@@ -215,34 +193,37 @@ internal fun ProfileOverviewScreen(session: CareerSession, onOpenSettings: () ->
                     Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
     }
 }
 
 @Composable
-private fun ProfileCompactInfo(icon: ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
-            Spacer(modifier = Modifier.height(7.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+private fun ProfileStat(@DrawableRes art: Int, value: String, label: String, modifier: Modifier = Modifier) {
+    ClayCard(modifier = modifier, contentPadding = PaddingValues(vertical = 10.dp, horizontal = 6.dp)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            ClayImage(art, 40.dp)
+            Text(value, style = MaterialTheme.typography.headlineSmall)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
+    }
+}
+
+@Composable
+private fun ProfileCompactInfo(@DrawableRes art: Int, label: String, value: String, modifier: Modifier = Modifier) {
+    ClayCard(modifier = modifier, contentPadding = PaddingValues(12.dp)) {
+        ClayImage(art, 36.dp)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -267,7 +248,7 @@ internal fun SettingsScreen(onBack: () -> Unit, onReset: () -> Unit) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Geri")
             }
             Spacer(modifier = Modifier.width(2.dp))
-            Text("Ayarlar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Ayarlar", style = MaterialTheme.typography.headlineSmall)
         }
 
         Column(
@@ -294,13 +275,8 @@ internal fun SettingsScreen(onBack: () -> Unit, onReset: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(10.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(6.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(vertical = 6.dp)) {
+            ClayCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 6.dp)) {
+                Column {
                     PrivacySummaryRow(
                         icon = Icons.Rounded.CloudDone,
                         text = "Profilin, ilerlemen ve son 50 AI koç mesajın anonim bulut kasasında eşitlenir."
@@ -313,10 +289,7 @@ internal fun SettingsScreen(onBack: () -> Unit, onReset: () -> Unit) {
                         icon = Icons.Rounded.PrivacyTip,
                         text = "Etkin olmayan bulut kasaları 180 gün sonra otomatik silinir."
                     )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-                    )
+                    ClayDivider(Modifier.padding(horizontal = 14.dp, vertical = 5.dp))
                     PrivacyLinkRow(
                         title = "Gizlilik Bildirimi",
                         subtitle = "Hangi verinin neden işlendiğini gör",
@@ -344,17 +317,15 @@ internal fun SettingsScreen(onBack: () -> Unit, onReset: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(10.dp))
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showResetDialog = true },
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(6.dp)
+            ClayCard(
+                modifier = Modifier.fillMaxWidth(),
+                color = ClayRedSoft,
+                borderColor = ClayRed.copy(alpha = 0.5f),
+                lipColor = ClayRed.copy(alpha = 0.35f),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                onClick = { showResetDialog = true }
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Rounded.DeleteForever,
                         contentDescription = null,
@@ -371,7 +342,7 @@ internal fun SettingsScreen(onBack: () -> Unit, onReset: () -> Unit) {
                         Text(
                             "Cihazdaki ve buluttaki Migo verilerini kaldır",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            color = Color(0xFF6B120B)
                         )
                     }
                 }
@@ -421,8 +392,8 @@ private fun PrivacySummaryRow(icon: ImageVector, text: String) {
         Icon(
             icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(19.dp)
+            tint = ClayMint,
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(11.dp))
         Text(
@@ -443,17 +414,7 @@ private fun PrivacyLinkRow(title: String, subtitle: String, onClick: () -> Unit)
             .padding(horizontal = 15.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shape = CircleShape
-        ) {
-            Icon(
-                Icons.Rounded.Description,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(8.dp).size(18.dp)
-            )
-        }
+        ClayImage(ClayArt.tabTools, 36.dp)
         Spacer(modifier = Modifier.width(11.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -474,18 +435,17 @@ private fun PrivacyLinkRow(title: String, subtitle: String, onClick: () -> Unit)
 
 @Composable
 private fun ProfileTag(label: String) {
-    Surface(
-        color = Color.Transparent,
-        shape = RoundedCornerShape(4.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-    ) {
-        Text(
-            label,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelMedium
-        )
-    }
+    val shape = RoundedCornerShape(14.dp)
+    Text(
+        label,
+        modifier = Modifier
+            .clip(shape)
+            .background(ClayOrangeSoft)
+            .border(2.dp, ClayOrange.copy(alpha = 0.4f), shape)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        color = Color(0xFF6B2200),
+        style = MaterialTheme.typography.labelLarge
+    )
 }
 
 @Composable
@@ -496,20 +456,7 @@ private fun SkillProfileRow(label: String) {
             .padding(horizontal = 13.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Rounded.Check,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(13.dp)
-            )
-        }
+        ClayImage(ClayArt.nodeDone, 28.dp)
         Spacer(modifier = Modifier.width(10.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }

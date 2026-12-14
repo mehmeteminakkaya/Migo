@@ -1,5 +1,20 @@
 package com.example.migo.ui.analysis
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.PaddingValues
+import com.example.migo.ui.components.BobbingClayImage
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.components.ClayProgressBar
+import com.example.migo.ui.theme.ClayMint
+import com.example.migo.ui.theme.ClayMintSoft
+import com.example.migo.ui.theme.ClayOrange
+import com.example.migo.ui.theme.ClayOrangeSoft
+import com.example.migo.ui.theme.ClayRed
+import com.example.migo.ui.theme.ClayRedSoft
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -104,32 +119,18 @@ fun AiDiscoveryScreen(
                 )
                 Spacer(modifier = Modifier.size(48.dp))
             }
-            LinearProgressIndicator(
-                progress   = { 0.66f },
-                modifier   = Modifier.fillMaxWidth().height(3.dp),
-                color      = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primaryContainer
-            )
-            Spacer(modifier = Modifier.height(52.dp))
+            ClayProgressBar(0.66f, height = 14.dp)
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── Pulsing orb ────────────────────────────────────────────────
-            Box(
-                modifier = Modifier
-                    .scale(if (isLoading) pulse else 1f)
-                    .size(88.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint   = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(42.dp)
-                )
-            }
+            BobbingClayImage(
+                if (errorMessage != null) ClayArt.mascot else ClayArt.mascotThink,
+                size = 150.dp,
+                modifier = Modifier.scale(if (isLoading) pulse else 1f),
+                amplitude = 10.dp
+            )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 "Migo program haritanı hazırlıyor",
                 style      = MaterialTheme.typography.headlineMedium,
@@ -144,25 +145,25 @@ fun AiDiscoveryScreen(
                 color     = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── Stage cards ────────────────────────────────────────────────
             AiStageCard(
-                icon     = Icons.Rounded.School,
+                art      = ClayArt.laptop,
                 title    = "Program verisi doğrulanıyor",
                 detail   = profile.university,
                 complete = stage >= 0
             )
             Spacer(modifier = Modifier.height(12.dp))
             AiStageCard(
-                icon     = Icons.Rounded.Work,
+                art      = ClayArt.tabTools,
                 title    = "Bölüm branşları çıkarılıyor",
                 detail   = "Programla ilişkili rol ve çalışma alanları hazırlanıyor",
                 complete = stage >= 1
             )
             Spacer(modifier = Modifier.height(12.dp))
             AiStageCard(
-                icon     = Icons.Rounded.Route,
+                art      = ClayArt.tabPlan,
                 title    = "Sınıfına özel rota hazırlanıyor",
                 detail   = "Bu yıl için gerçekçi adımlar sıralanıyor",
                 complete = stage >= 2
@@ -171,15 +172,10 @@ fun AiDiscoveryScreen(
             // ── Error ──────────────────────────────────────────────────────
             errorMessage?.let { message ->
                 Spacer(modifier = Modifier.height(24.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(6.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = { retryKey += 1 }) { Text("Tekrar dene") }
-                    }
+                ClayCard(modifier = Modifier.fillMaxWidth(), color = ClayRedSoft, borderColor = ClayRed.copy(alpha = 0.5f)) {
+                    Text(message, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B120B))
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ClayButton("Tekrar dene", onClick = { retryKey += 1 }, modifier = Modifier.fillMaxWidth(), height = 48.dp)
                 }
             }
 
@@ -188,9 +184,8 @@ fun AiDiscoveryScreen(
             // ── Loading indicator ──────────────────────────────────────────
             if (isLoading) {
                 Surface(
-                    color = Color.Transparent,
-                    shape = RoundedCornerShape(4.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    color = ClayOrangeSoft,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -217,40 +212,22 @@ fun AiDiscoveryScreen(
 
 @Composable
 private fun AiStageCard(
-    icon: ImageVector,
+    @DrawableRes art: Int,
     title: String,
     detail: String,
     complete: Boolean
 ) {
-    Surface(
+    ClayCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = if (complete) ClayMintSoft else MaterialTheme.colorScheme.surface,
+        borderColor = if (complete) ClayMint.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline,
+        contentPadding = PaddingValues(12.dp)
     ) {
-        Row(
-            modifier          = Modifier.padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier          = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (complete) MigoSuccess.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                    ),
-                contentAlignment  = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = if (complete) MigoSuccess else MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.width(13.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ClayImage(art, 48.dp)
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = if (complete) Color(0xFF00382B) else MaterialTheme.colorScheme.onSurface)
                 Text(
                     detail,
                     style = MaterialTheme.typography.bodySmall,
@@ -259,14 +236,9 @@ private fun AiStageCard(
                 )
             }
             if (complete) {
-                Icon(
-                    Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MigoSuccess,
-                    modifier = Modifier.size(22.dp)
-                )
+                ClayImage(ClayArt.nodeDone, 36.dp, contentDescription = "Tamamlandı")
             } else {
-                Text("…", fontSize = 22.sp, color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp, color = ClayOrange)
             }
         }
     }

@@ -41,6 +41,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.ui.graphics.Color
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.theme.ClayMint
+import com.example.migo.ui.theme.ClayMintSoft
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
@@ -63,6 +74,7 @@ fun PrivacyConsentScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 16.dp)
@@ -71,27 +83,11 @@ fun PrivacyConsentScreen(
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Geri")
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .background(
-                    MaterialTheme.colorScheme.primary,
-                    RoundedCornerShape(6.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Rounded.PrivacyTip,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(32.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(22.dp))
+        ClayImage(ClayArt.nodeLocked, 96.dp)
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             "Verilerin senin kontrolünde",
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.headlineLarge
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -102,44 +98,42 @@ fun PrivacyConsentScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         ConsentInfoCard(
-            icon = Icons.Rounded.AutoAwesome,
+            art = ClayArt.tabCoach,
             title = "Profil ve AI koçu",
             description = "Adın, eğitim bilgilerin, kariyer hedefin ve mesajların kişisel öneriler için Cloudflare üzerinden yurt dışındaki DeepSeek AI hizmetine (Çin) gönderilebilir."
         )
         Spacer(modifier = Modifier.height(10.dp))
         ConsentInfoCard(
-            icon = Icons.Rounded.PictureAsPdf,
+            art = ClayArt.tabTools,
             title = "CV analizi",
             description = "PDF cihazında metne çevrilir. Dosyanın kendisi saklanmaz; yalnızca çıkarılan metin analiz isteğinde kullanılır."
         )
         Spacer(modifier = Modifier.height(10.dp))
         ConsentInfoCard(
-            icon = Icons.Rounded.CloudDone,
+            art = ClayArt.tabProfile,
             title = "Güvenli bulut kasası",
             description = "Profilin, ilerlemen ve son 50 koç mesajın şifreli bağlantıyla eşitlenir. Aktif olmayan anonim kasalar 180 gün sonra silinir."
         )
 
         Spacer(modifier = Modifier.height(18.dp))
-        Surface(
+        ClayCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(6.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = if (accepted) ClayMintSoft else MaterialTheme.colorScheme.surface,
+            borderColor = if (accepted) ClayMint else MaterialTheme.colorScheme.outline,
+            contentPadding = PaddingValues(10.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.Top
-            ) {
+            Row(verticalAlignment = Alignment.Top) {
                 Checkbox(
                     checked = accepted,
                     onCheckedChange = { accepted = it },
+                    colors = CheckboxDefaults.colors(checkedColor = ClayMint),
                     modifier = Modifier.testTag("privacy_consent_checkbox")
                 )
                 Column(modifier = Modifier.padding(top = 10.dp, end = 6.dp)) {
                     Text(
                         "Gizlilik Bildirimi'ni ve Kullanım Koşulları'nı okudum; belirtilen veri işleme akışını kabul ediyorum.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (accepted) Color(0xFF00382B) else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -153,17 +147,14 @@ fun PrivacyConsentScreen(
             LegalLink("Koşullar", MigoLegalLinks.terms) { uriHandler.openUri(it) }
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Button(
+        ClayButton(
+            text = "Onayla ve devam et",
             onClick = onAccept,
             enabled = accepted,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
-                .testTag("privacy_consent_continue"),
-            shape = RoundedCornerShape(4.dp)
-        ) {
-            Text("Onayla ve devam et", fontWeight = FontWeight.Bold)
-        }
+                .testTag("privacy_consent_continue")
+        )
         Spacer(modifier = Modifier.height(9.dp))
         Text(
             "Onay vermeden AI özellikleri başlatılmaz. Profil bölümünden verilerini istediğin zaman silebilirsin.",
@@ -177,32 +168,14 @@ fun PrivacyConsentScreen(
 }
 
 @Composable
-private fun ConsentInfoCard(icon: ImageVector, title: String, description: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier.padding(15.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = CircleShape
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    modifier = Modifier.padding(10.dp).size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
+private fun ConsentInfoCard(@DrawableRes art: Int, title: String, description: String) {
+    ClayCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            ClayImage(art, 52.dp)
             Spacer(modifier = Modifier.size(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(3.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     description,
                     style = MaterialTheme.typography.bodySmall,

@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayChip
+import com.example.migo.ui.components.ClayProgressBar
+import com.example.migo.ui.components.ClayTones
+import com.example.migo.ui.components.MascotSays
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -134,12 +139,7 @@ fun ProfileSetupScreen(
             }
 
             // ── Step progress bar ─────────────────────────────────────────────
-            LinearProgressIndicator(
-                progress = { 0.33f },
-                modifier = Modifier.fillMaxWidth().height(3.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primaryContainer
-            )
+            ClayProgressBar(0.33f, modifier = Modifier.padding(horizontal = 22.dp), height = 14.dp)
 
             Column(
                 modifier = Modifier
@@ -155,27 +155,25 @@ fun ProfileSetupScreen(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     "Eğitim yolunu seç",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "Üniversiteni, ÖSYM programını ve sınıfını seç. Migo bölümünün branşlarını ve bu yıl için yol haritanı hazırlayacak.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                Spacer(modifier = Modifier.height(10.dp))
+                MascotSays(
+                    "Üniversiteni, ÖSYM programını ve sınıfını seç. Bölümünün branşlarını ve bu yıl için yol haritanı hazırlayacağım.",
+                    mascotSize = 84.dp
                 )
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
                 // ── Full name ─────────────────────────────────────────────────
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     TextField(
                         value = fullName,
@@ -191,7 +189,7 @@ fun ProfileSetupScreen(
                             )
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(18.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
@@ -270,7 +268,7 @@ fun ProfileSetupScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(4.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
                             "Son adım: Yol haritanı sınıf seviyene göre hazırlayabilmemiz için sınıfını seç.",
@@ -290,33 +288,24 @@ fun ProfileSetupScreen(
                         val isSelected = selectedClass == option
                         val label = if (option == graduateLabel) option
                         else stringResource(R.string.class_option, option)
-                        Surface(
+                        ClayChip(
+                            text = label,
+                            selected = isSelected,
                             onClick = { selectedClass = option },
-                            color = if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(4.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant
-                            )
-                        ) {
-                            Text(
-                                label,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                        else MaterialTheme.colorScheme.onSurface,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                            )
-                        }
+                            selectedTone = ClayTones.Sky
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
 
                 // ── CTA Button ────────────────────────────────────────────────
-                Button(
+                ClayButton(
+                    text = if (universityId.isNotBlank() && programId.isNotBlank() && selectedClass.isBlank()) {
+                        "Devam etmek için sınıfını seç"
+                    } else {
+                        "Program haritamı oluştur"
+                    },
                     onClick = {
                         onContinueClick(
                             UserProfile(
@@ -332,25 +321,9 @@ fun ProfileSetupScreen(
                         )
                     },
                     enabled = isFormValid,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(4.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                ) {
-                    Text(
-                        if (universityId.isNotBlank() && programId.isNotBlank() && selectedClass.isBlank()) {
-                            "Devam etmek için sınıfını seç"
-                        } else {
-                            "Program haritamı oluştur"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 56.dp
+                )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     "Seçimler YÖK Atlas sonuçlarından doğrulanır. Yol haritan sınıf seviyene göre değişir.",
@@ -393,7 +366,7 @@ private fun EducationSearchField(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
@@ -440,7 +413,7 @@ private fun EducationSearchField(
                 enabled = enabled,
                 placeholder = { Text(placeholder) },
                 singleLine = true,
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(18.dp),
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (isLoading) {
@@ -493,7 +466,7 @@ private fun EducationSearchField(
                             onClick = { onOptionSelected(option) },
                             modifier = Modifier.fillMaxWidth(),
                             color = Color.Transparent,
-                            shape = RoundedCornerShape(4.dp)
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
@@ -562,7 +535,7 @@ private fun SelectedEducationCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
     ) {
@@ -598,7 +571,7 @@ private fun SelectedEducationCard(
                 }
                 Surface(
                     color = Color.Transparent,
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, MigoSuccess.copy(alpha = 0.4f))
                 ) {
                     Row(
@@ -624,7 +597,7 @@ private fun SelectedEducationCard(
             Spacer(modifier = Modifier.height(11.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)
             ) {
                 Row(

@@ -4,16 +4,14 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,10 +21,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.migo.data.local.MigoPreferences
 import com.example.migo.notifications.DailyReminder
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.theme.ClayMint
 
 @Composable
 internal fun ReminderSettingsCard() {
@@ -48,19 +50,14 @@ internal fun ReminderSettingsCard() {
         if (granted) apply(true)
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
+    ClayCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            ClayImage(ClayArt.streak, 44.dp)
             Column(modifier = Modifier.weight(1f)) {
-                Text("Günlük hatırlatma", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text("Günlük hatırlatma", style = MaterialTheme.typography.titleMedium)
                 Text(
                     if (permissionDenied) {
                         "Bildirim izni verilmedi. Telefonun ayarlarından izin verebilirsin."
@@ -73,6 +70,7 @@ internal fun ReminderSettingsCard() {
             }
             Switch(
                 checked = enabled,
+                colors = SwitchDefaults.colors(checkedTrackColor = ClayMint, checkedThumbColor = Color.White),
                 onCheckedChange = { wantsOn ->
                     permissionDenied = false
                     when {

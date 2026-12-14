@@ -22,11 +22,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Route
-import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,8 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +42,13 @@ import com.example.migo.ui.legal.PrivacyConsentScreen
 import com.example.migo.ui.main.MainShell
 import com.example.migo.ui.profile.ProfileSetupScreen
 import com.example.migo.ui.theme.MigoTheme
+import com.example.migo.ui.theme.ClayOrange
+import com.example.migo.ui.components.BobbingClayImage
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import androidx.annotation.DrawableRes
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -185,11 +185,11 @@ fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
                         .padding(horizontal = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(modifier = Modifier.height(48.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     WelcomeBrand(visible)
                     Spacer(modifier = Modifier.weight(1f))
                     WelcomePitch()
-                    Spacer(modifier = Modifier.height(40.dp))
+                    Spacer(modifier = Modifier.height(22.dp))
                     WelcomeFeatures()
                     Spacer(modifier = Modifier.weight(1f))
                     WelcomeCta(onStartClick)
@@ -203,115 +203,64 @@ fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun WelcomeBrand(visible: Boolean) {
     val scaleAnim by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.7f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
-        label = "logo_scale"
+        targetValue = if (visible) 1f else 0.6f,
+        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
+        label = "mascot_scale"
     )
-    Surface(
-        modifier = Modifier
-            .scale(scaleAnim)
-            .size(88.dp),
-        shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        androidx.compose.foundation.Image(
-            painter = painterResource(R.drawable.migo_logo_foreground),
-            contentDescription = "Migo",
-            modifier = Modifier.padding(12.dp)
-        )
-    }
-    Spacer(modifier = Modifier.height(16.dp))
+    BobbingClayImage(
+        ClayArt.mascotWave,
+        size = 180.dp,
+        modifier = Modifier.scale(scaleAnim),
+        contentDescription = "Migo maskotu el sallıyor",
+        amplitude = 8.dp
+    )
     Text(
         stringResource(R.string.app_name),
-        style = MaterialTheme.typography.headlineLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground
+        style = MaterialTheme.typography.displaySmall,
+        color = ClayOrange
     )
-    Surface(
-        color = Color.Transparent,
-        shape = RoundedCornerShape(4.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-    ) {
-        Text(
-            "AI destekli kariyer rehberi",
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
+    Text(
+        "AI destekli kariyer rehberi",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
 private fun WelcomePitch() {
     Text(
         stringResource(R.string.welcome_title),
-        style = MaterialTheme.typography.displaySmall,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
-        textAlign = TextAlign.Center,
-        lineHeight = 42.sp
+        textAlign = TextAlign.Center
     )
-    Spacer(modifier = Modifier.height(18.dp))
+    Spacer(modifier = Modifier.height(10.dp))
     Text(
         stringResource(R.string.welcome_description),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        lineHeight = 24.sp
+        textAlign = TextAlign.Center
     )
 }
 
 @Composable
 private fun WelcomeFeatures() {
-    WelcomeFeature(
-        icon = Icons.Rounded.Explore,
-        text = stringResource(R.string.feature_discover)
-    )
-    Spacer(modifier = Modifier.height(12.dp))
-    WelcomeFeature(
-        icon = Icons.Rounded.WorkOutline,
-        text = stringResource(R.string.feature_target)
-    )
-    Spacer(modifier = Modifier.height(12.dp))
-    WelcomeFeature(
-        icon = Icons.Rounded.Route,
-        text = stringResource(R.string.feature_progress)
-    )
+    WelcomeFeature(ClayArt.tabPlan, stringResource(R.string.feature_discover))
+    Spacer(modifier = Modifier.height(10.dp))
+    WelcomeFeature(ClayArt.xp, stringResource(R.string.feature_target))
+    Spacer(modifier = Modifier.height(10.dp))
+    WelcomeFeature(ClayArt.streak, stringResource(R.string.feature_progress))
 }
 
 @Composable
 private fun WelcomeCta(onStartClick: () -> Unit) {
-    Button(
+    ClayButton(
+        text = stringResource(R.string.start_button),
         onClick = onStartClick,
-        modifier = Modifier.fillMaxWidth().height(56.dp),
-        shape = RoundedCornerShape(4.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        )
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                stringResource(R.string.start_button),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Icon(
-                Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-    Spacer(modifier = Modifier.height(12.dp))
+        modifier = Modifier.fillMaxWidth(),
+        height = 56.dp
+    )
+    Spacer(modifier = Modifier.height(10.dp))
     Text(
         stringResource(R.string.start_note),
         style = MaterialTheme.typography.bodySmall,
@@ -321,39 +270,11 @@ private fun WelcomeCta(onStartClick: () -> Unit) {
 }
 
 @Composable
-private fun WelcomeFeature(icon: ImageVector, text: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Text(
-                text,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
+private fun WelcomeFeature(@DrawableRes art: Int, text: String) {
+    ClayCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ClayImage(art, 48.dp)
+            Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         }
     }
 }

@@ -43,7 +43,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.example.migo.ui.components.BobbingClayImage
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.components.ClayProgressBar
+import com.example.migo.ui.components.ClayTones
+import com.example.migo.ui.theme.ClayOrange
+import com.example.migo.ui.theme.ClayOrangeShade
+import com.example.migo.ui.theme.ClaySky
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -164,12 +173,7 @@ fun CareerAnalysisScreen(
                 )
                 Spacer(modifier = Modifier.size(48.dp))
             }
-            LinearProgressIndicator(
-                progress = { 1f },
-                modifier = Modifier.fillMaxWidth().height(3.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primaryContainer
-            )
+            ClayProgressBar(1f, modifier = Modifier.padding(horizontal = 20.dp), height = 14.dp)
 
             Column(
                 modifier = Modifier
@@ -286,9 +290,9 @@ fun CareerAnalysisScreen(
 private fun AnalysisSectionSwitcher(selected: Int, onSelected: (Int) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.padding(5.dp),
@@ -323,12 +327,9 @@ private fun AnalysisSectionOption(
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(4.dp),
-        color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-        border = if (selected) BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-        ) else null
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) ClaySky else Color.Transparent,
+        border = null
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
@@ -339,7 +340,7 @@ private fun AnalysisSectionOption(
                 icon,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = if (selected) MaterialTheme.colorScheme.primary
+                tint = if (selected) Color.White
                 else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.width(7.dp))
@@ -347,7 +348,7 @@ private fun AnalysisSectionOption(
                 label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) MaterialTheme.colorScheme.onSurface
+                color = if (selected) Color.White
                 else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -359,9 +360,9 @@ private fun AnalysisSectionOption(
 private fun FocusAreasPanel(items: List<String>) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -393,9 +394,9 @@ private fun FocusAreasPanel(items: List<String>) {
 private fun MarketEstimateNotice() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(20.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.padding(15.dp),
@@ -420,49 +421,32 @@ private fun MarketEstimateNotice() {
 
 @Composable
 private fun ProgramHero(analysis: CareerAnalysis) {
-    Surface(
+    ClayCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(4.dp),
-        color = MaterialTheme.colorScheme.primary
+        color = ClayOrange,
+        borderColor = ClayOrange,
+        lipColor = ClayOrangeShade
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.15f)
-                ) {
-                    Icon(
-                        Icons.Rounded.School,
-                        contentDescription = null,
-                        modifier = Modifier.padding(7.dp).size(18.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.width(9.dp))
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    "Migo bölüm rehberi",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                    "MIGO BÖLÜM REHBERİ",
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
+                    color = Color.White.copy(alpha = 0.85f)
                 )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(analysis.headline, style = MaterialTheme.typography.titleLarge, color = Color.White)
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                analysis.headline,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimary,
-                lineHeight = 30.sp
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                analysis.summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
-                lineHeight = 22.sp,
-                maxLines = 5,
-                overflow = TextOverflow.Ellipsis
-            )
+            ClayImage(ClayArt.mascotWave, 84.dp)
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            analysis.summary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.92f),
+            maxLines = 5,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -470,9 +454,9 @@ private fun ProgramHero(analysis: CareerAnalysis) {
 private fun LevelFocusCard(title: String, description: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -554,9 +538,9 @@ private fun RoadmapCard(step: CareerRoadmapStep, index: Int, isLast: Boolean) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(ClaySky),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -568,9 +552,9 @@ private fun RoadmapCard(step: CareerRoadmapStep, index: Int, isLast: Boolean) {
             if (!isLast) {
                 Box(
                     modifier = Modifier
-                        .width(2.dp)
+                        .width(4.dp)
                         .height(104.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
+                        .background(ClaySky.copy(alpha = 0.3f))
                 )
             }
         }
@@ -579,9 +563,9 @@ private fun RoadmapCard(step: CareerRoadmapStep, index: Int, isLast: Boolean) {
             modifier = Modifier
                 .weight(1f)
                 .padding(bottom = if (isLast) 0.dp else 12.dp),
-            shape = RoundedCornerShape(6.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(modifier = Modifier.padding(15.dp)) {
                 if (step.period.isNotBlank()) {
@@ -617,7 +601,7 @@ private fun RoadmapCard(step: CareerRoadmapStep, index: Int, isLast: Boolean) {
 @Composable
 private fun FocusChip(text: String) {
     Surface(
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
     ) {
@@ -647,26 +631,13 @@ private fun CareerBranchCard(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.13f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.WorkOutline,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(23.dp)
-                    )
-                }
+                ClayImage(ClayArt.laptop, 52.dp)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     branch.title,
@@ -754,7 +725,7 @@ private fun InlineMetric(icon: ImageVector, label: String, value: String, modifi
 
 @Composable
 private fun SmallTag(text: String, color: Color) {
-    Surface(shape = RoundedCornerShape(4.dp), color = color.copy(alpha = 0.1f)) {
+    Surface(shape = RoundedCornerShape(14.dp), color = color.copy(alpha = 0.1f)) {
         Text(
             text,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -787,25 +758,15 @@ private fun BranchDetailsSheet(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(6.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Icon(
-                            Icons.Rounded.WorkOutline,
-                            contentDescription = null,
-                            modifier = Modifier.padding(10.dp).size(24.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    ClayImage(ClayArt.laptop, 56.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -844,20 +805,16 @@ private fun BranchDetailsSheet(
             Spacer(modifier = Modifier.height(16.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = Color.Transparent,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(26.dp),
-                        strokeWidth = 3.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    BobbingClayImage(ClayArt.mascotThink, 56.dp, amplitude = 4.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Migo AI alanı araştırıyor", fontWeight = FontWeight.Bold)
                         Text(
@@ -874,7 +831,7 @@ private fun BranchDetailsSheet(
             Spacer(modifier = Modifier.height(14.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
@@ -896,20 +853,12 @@ private fun BranchDetailsSheet(
                         }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Button(
+                    ClayButton(
+                        text = "Canlı ayrıntıyı yeniden dene",
                         onClick = onRetry,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        ),
-                        shape = RoundedCornerShape(4.dp)
-                    ) {
-                        Text(
-                            "Canlı ayrıntıyı yeniden dene",
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        height = 48.dp
+                    )
                 }
             }
         }
@@ -977,9 +926,9 @@ private fun BranchDetailsSheet(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(6.dp),
+            shape = RoundedCornerShape(20.dp),
             color = Color.Transparent,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
         ) {
             Row(
                 modifier = Modifier.padding(14.dp),
@@ -1003,20 +952,14 @@ private fun BranchDetailsSheet(
         ReportAiContentButton(aiText = branch.toAiReportText())
 
         Spacer(modifier = Modifier.height(10.dp))
-        Button(
+        ClayButton(
+            text = "Bu branşa odaklan",
             onClick = onSelect,
             enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(4.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) {
-            Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Bu branşa odaklan", fontWeight = FontWeight.Bold)
-        }
+            tone = ClayTones.Success,
+            modifier = Modifier.fillMaxWidth(),
+            height = 56.dp
+        )
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
@@ -1041,9 +984,9 @@ private fun NumberedDetailTimeline(
     Spacer(modifier = Modifier.height(11.dp))
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
             items.forEachIndexed { index, item ->
@@ -1096,9 +1039,9 @@ private fun DetailSection(icon: ImageVector, title: String, items: List<String>)
     ) {
         items.forEach { item ->
             Surface(
-                shape = RoundedCornerShape(4.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Text(
                     item,
@@ -1120,7 +1063,7 @@ private fun DetailMetricCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(20.dp),
         color = color.copy(alpha = 0.1f),
         border = BorderStroke(1.dp, color.copy(alpha = 0.22f))
     ) {
