@@ -65,6 +65,10 @@ import com.example.migo.ui.theme.ClayPaper
 import com.example.migo.ui.theme.ClayStone
 import com.example.migo.ui.theme.ClayStoneShade
 import com.example.migo.ui.theme.ClaySun
+import com.example.migo.ui.theme.ClaySky
+import com.example.migo.ui.theme.ClaySkyShade
+import com.example.migo.ui.theme.ClayViolet
+import com.example.migo.ui.theme.ClayVioletShade
 import com.example.migo.ui.theme.ClaySunShade
 import com.example.migo.ui.theme.MigoOutfit
 
@@ -140,6 +144,11 @@ object ClayTones {
     val Primary = ClayTone(ClayOrange, ClayOrangeShade, Color.White)
     val Success = ClayTone(ClayMint, ClayMintShade, Color.White)
     val Gold = ClayTone(ClaySun, ClaySunShade, ClayInk)
+    val Sky = ClayTone(ClaySky, ClaySkyShade, Color.White)
+    val Violet = ClayTone(ClayViolet, ClayVioletShade, Color.White)
+
+    /** Hafta/bölüm sırasına göre dönen renkler. */
+    fun cycle(index: Int): ClayTone = listOf(Primary, Success, Sky, Violet)[Math.floorMod(index, 4)]
     val Disabled = ClayTone(ClayStone, ClayStoneShade, Color(0xFF8C8273))
 
     /** Beyaz yüzeyli ikincil buton (temaya göre). */

@@ -1,11 +1,11 @@
 package com.example.migo.ui.main
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,28 +17,17 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +36,18 @@ import com.example.migo.data.model.CareerPlanAction
 import com.example.migo.data.model.CareerPlanWeek
 import com.example.migo.data.model.CareerSession
 import com.example.migo.data.model.CareerTask
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayBanner
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.components.ClayProgressBar
+import com.example.migo.ui.components.ClayTone
+import com.example.migo.ui.components.ClayTones
+import com.example.migo.ui.components.MascotSays
+import com.example.migo.ui.theme.ClayMint
+import com.example.migo.ui.theme.ClayMintSoft
+import java.util.Locale
 
 @Composable
 internal fun RoadmapScreen(
@@ -63,159 +64,90 @@ internal fun RoadmapScreen(
     val completedCount = progressIds.count { it in completedTaskIds }
     val total = progressIds.size.coerceAtLeast(1)
     val progress = completedCount.toFloat() / total
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(Modifier.weight(1f)) {
                 Text("Yol haritan", style = MaterialTheme.typography.headlineMedium)
-                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     "Hedefine giden adımları kendi ritminde tamamla.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Surface(
-                color = Color.Transparent,
-                shape = RoundedCornerShape(4.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text("AI planı", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                }
-            }
+            ClayImage(ClayArt.tabPlan, 64.dp)
         }
-        Spacer(modifier = Modifier.height(18.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primary,
-            shape = RoundedCornerShape(4.dp)
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "HEDEF ROTA",
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.68f),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                        Spacer(modifier = Modifier.height(5.dp))
-                        Text(
-                            session.targetCareer,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        "${(progress * 100).toInt()}%",
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+
+        Spacer(Modifier.height(16.dp))
+        ClayBanner(
+            eyebrow = "Hedef rota",
+            title = session.targetCareer,
+            trailing = {
+                Text("%${(progress * 100).toInt()}", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            }
+        )
+        Spacer(Modifier.height(10.dp))
+        ClayProgressBar(progress)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "$completedCount tamamlandı • ${(progressIds.size - completedCount).coerceAtLeast(0)} adım kaldı",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(22.dp))
+        val plan = session.actionPlan
+        if (plan != null) {
+            Text("30 günlük AI rotan", style = MaterialTheme.typography.titleLarge)
+            if (plan.objective.isNotBlank()) {
                 Text(
-                    "$completedCount tamamlandı • ${(progressIds.size - completedCount).coerceAtLeast(0)} adım kaldı",
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.74f),
-                    style = MaterialTheme.typography.bodySmall
+                    plan.objective,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-        if (session.actionPlan != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("30 günlük AI rotan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(
-                        session.actionPlan.objective,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 18.sp
-                    )
-                }
-                Surface(
-                    color = Color.Transparent,
-                    shape = RoundedCornerShape(4.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Text(
-                        "4 HAFTA",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            session.actionPlan.weeks.forEach { week ->
-                ActionPlanWeekCard(
+            Spacer(Modifier.height(14.dp))
+            plan.weeks.forEachIndexed { i, week ->
+                ActionPlanWeek(
                     week = week,
+                    tone = ClayTones.cycle(i),
                     completedTaskIds = completedTaskIds,
                     onToggleAction = onToggleTask
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(18.dp))
             }
         } else {
-            ActionPlanEmptyState(
-                isLoading = isPlanLoading,
-                errorMessage = errorMessage,
-                onGeneratePlan = onGeneratePlan
-            )
-            Spacer(modifier = Modifier.height(20.dp))
+            ActionPlanEmptyState(isLoading = isPlanLoading, errorMessage = errorMessage, onGeneratePlan = onGeneratePlan)
+            Spacer(Modifier.height(22.dp))
         }
 
         Text(
-            if (session.actionPlan == null) "Başlangıç adımları" else "Destek görevleri",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            if (plan == null) "Başlangıç adımları" else "Destek görevleri",
+            style = MaterialTheme.typography.titleLarge
         )
-        Spacer(modifier = Modifier.height(10.dp))
-
-        val supportingTasks = if (session.actionPlan == null) tasks else tasks.take(4)
+        Spacer(Modifier.height(10.dp))
+        val supportingTasks = if (plan == null) tasks else tasks.take(4)
         supportingTasks.forEachIndexed { index, task ->
-            val completed = task.id in completedTaskIds
             RoadmapTaskCard(
                 step = index + 1,
                 task = task,
-                completed = completed,
+                completed = task.id in completedTaskIds,
                 onClick = { onToggleTask(task.id) }
             )
-            if (index != supportingTasks.lastIndex) Spacer(modifier = Modifier.height(10.dp))
+            if (index != supportingTasks.lastIndex) Spacer(Modifier.height(12.dp))
         }
         if (progress == 1f) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             CompletedPlanCard()
         }
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -225,213 +157,153 @@ private fun ActionPlanEmptyState(
     errorMessage: String?,
     onGeneratePlan: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
+    ClayCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) {
+                ClayImage(if (isLoading) ClayArt.mascotThink else ClayArt.tabPlan, 120.dp)
                 if (isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.align(Alignment.BottomEnd).size(26.dp),
+                        color = MaterialTheme.colorScheme.primary,
                         strokeWidth = 3.dp
-                    )
-                } else {
-                    Icon(
-                        Icons.Rounded.Map,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(13.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 if (isLoading) "Rotan hazırlanıyor" else "30 gününü görünür bir rotaya çevir",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 "Migo AI bölümünü, sınıfını ve hedef branşını dört haftalık ölçülebilir çıktılara dönüştürür.",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                lineHeight = 19.sp
+                textAlign = TextAlign.Center
             )
             if (errorMessage != null) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(errorMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            Button(
+            Spacer(Modifier.height(16.dp))
+            ClayButton(
+                text = if (isLoading) "AI planlıyor…" else "30 günlük planı oluştur",
                 onClick = onGeneratePlan,
                 enabled = !isLoading,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp)
-            ) {
-                Text(if (isLoading) "AI planlıyor…" else "30 günlük planı oluştur", fontWeight = FontWeight.Bold)
-            }
+                tone = ClayTones.Success,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
 
 @Composable
-private fun ActionPlanWeekCard(
+private fun ActionPlanWeek(
     week: CareerPlanWeek,
+    tone: ClayTone,
     completedTaskIds: Set<String>,
     onToggleAction: (String) -> Unit
 ) {
     val completed = week.actions.count { it.id in completedTaskIds }
     val progress = if (week.actions.isEmpty()) 0f else completed.toFloat() / week.actions.size
-    val accent = MaterialTheme.colorScheme.primary
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(15.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.size(42.dp).clip(CircleShape).background(accent),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("HAFTA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f), fontSize = 8.sp)
-                        Text(week.number.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(week.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(week.focus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                }
-                Text(
-                    "$completed/${week.actions.size}",
-                    color = accent,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
+    Column {
+        ClayBanner(
+            eyebrow = "Hafta ${week.number} · $completed/${week.actions.size}",
+            title = week.title,
+            tone = tone,
+            trailing = {
+                ClayImage(if (progress >= 1f) ClayArt.chest else ClayArt.xp, 48.dp)
+            }
+        )
+        if (week.focus.isNotBlank() || week.outcome.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            if (week.focus.isNotBlank()) {
+                Text(week.focus, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (week.outcome.isNotBlank()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 15.dp, end = 15.dp, bottom = 14.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(Icons.Rounded.Flag, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
-                    Spacer(modifier = Modifier.width(7.dp))
-                    Text(
-                        week.outcome,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 18.sp
-                    )
-                }
+                Text(
+                    "Hafta sonu çıktısı: ${week.outcome}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tone.shade
+                )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-                color = accent,
-                trackColor = Color.Transparent
-            )
-            Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 7.dp)) {
-                week.actions.forEachIndexed { index, action ->
-                    PlanActionRow(
-                        action = action,
-                        number = index + 1,
-                        completed = action.id in completedTaskIds,
-                        accent = accent,
-                        onToggle = { onToggleAction(action.id) }
+        }
+        Spacer(Modifier.height(10.dp))
+        ClayProgressBar(progress, color = tone.face, height = 10.dp)
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            week.actions.forEachIndexed { index, action ->
+                PlanActionCard(
+                    action = action,
+                    number = index + 1,
+                    completed = action.id in completedTaskIds,
+                    tone = tone,
+                    onToggle = { onToggleAction(action.id) }
+                )
+            }
+        }
+    }
+}
+
+/** Basılınca tamamlandı/geri alındı olan kil görev kartı. */
+@Composable
+private fun PlanActionCard(
+    action: CareerPlanAction,
+    number: Int,
+    completed: Boolean,
+    tone: ClayTone,
+    onToggle: () -> Unit
+) {
+    ClayCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = if (completed) "Tamamlandı" else "Tamamlanmadı" },
+        color = if (completed) ClayMintSoft else MaterialTheme.colorScheme.surface,
+        borderColor = if (completed) ClayMint.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline,
+        contentPadding = PaddingValues(14.dp),
+        onClick = onToggle
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            StepBadge(number = number, completed = completed, tone = tone)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        action.title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (completed) Color(0xFF2B2340).copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurface
                     )
-                    if (index != week.actions.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 42.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                        )
-                    }
+                    Text("${action.durationMinutes} dk", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+                if (action.description.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(action.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (action.deliverable.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("Çıktı: ${action.deliverable}", style = MaterialTheme.typography.labelMedium, color = tone.shade)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PlanActionRow(
-    action: CareerPlanAction,
-    number: Int,
-    completed: Boolean,
-    accent: Color,
-    onToggle: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 11.dp),
-        verticalAlignment = Alignment.Top
-    ) {
+private fun StepBadge(number: Int, completed: Boolean, tone: ClayTone) {
+    if (completed) {
+        ClayImage(ClayArt.nodeDone, 40.dp, contentDescription = "Tamamlandı")
+    } else {
         Box(
-            modifier = Modifier
-                .size(30.dp)
+            Modifier
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(if (completed) accent else accent.copy(alpha = 0.12f)),
+                .background(tone.face.copy(alpha = 0.14f))
+                .border(2.dp, tone.face, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            if (completed) {
-                Icon(Icons.Rounded.Check, contentDescription = "Tamamlandı", tint = Color.White, modifier = Modifier.size(17.dp))
-            } else {
-                Text(number.toString(), color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            }
-        }
-        Spacer(modifier = Modifier.width(11.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    action.title,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    "${action.durationMinutes} dk",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (action.description.isNotBlank()) {
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(action.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 18.sp)
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
-                Spacer(modifier = Modifier.width(5.dp))
-                Text(
-                    "Çıktı: ${action.deliverable}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = accent,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            Text(number.toString(), style = MaterialTheme.typography.titleMedium, color = tone.shade)
         }
     }
 }
@@ -443,92 +315,50 @@ private fun RoadmapTaskCard(
     completed: Boolean,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        color = if (completed) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        } else MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(
-            1.dp,
-            if (completed) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-            } else MaterialTheme.colorScheme.outlineVariant
-        )
+    ClayCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = if (completed) "Tamamlandı" else "Tamamlanmadı" },
+        color = if (completed) ClayMintSoft else MaterialTheme.colorScheme.surface,
+        borderColor = if (completed) ClayMint.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline,
+        contentPadding = PaddingValues(14.dp),
+        onClick = onClick
     ) {
-        Row(
-            modifier = Modifier.padding(15.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (completed) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.primaryContainer
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (completed) {
-                    Icon(
-                        Icons.Rounded.Check,
-                        contentDescription = "Tamamlandı",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                } else {
-                    Text(
-                        step.toString().padStart(2, '0'),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(13.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.Top) {
+            StepBadge(number = step, completed = completed, tone = ClayTones.Primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (completed) "TAMAMLANDI" else "ADIM $step",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                        color = if (completed) ClayMint else MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        "${task.durationMinutes} dk",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Spacer(Modifier.weight(1f))
+                    Text("${task.durationMinutes} dk", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     task.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (completed) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (task.description.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         task.description,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = 18.sp
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    task.category.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.5.sp
+                    task.category.uppercase(Locale.forLanguageTag("tr")),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -537,13 +367,9 @@ private fun RoadmapTaskCard(
 
 @Composable
 internal fun CompletedPlanCard() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            "Harika! Mevcut yol haritandaki tüm adımları tamamladın.",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
+    MascotSays(
+        text = "Harika! Mevcut yol haritandaki tüm adımları tamamladın.",
+        pose = ClayArt.mascotWave,
+        mascotSize = 84.dp
+    )
 }

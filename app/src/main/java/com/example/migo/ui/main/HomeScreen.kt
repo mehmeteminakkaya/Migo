@@ -1,68 +1,87 @@
 package com.example.migo.ui.main
 
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.Chat
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.migo.data.model.CareerRecommendation
 import com.example.migo.data.model.CareerSession
 import com.example.migo.data.model.CareerTask
 import com.example.migo.data.model.DailyCareerInsight
-import com.example.migo.ui.theme.MigoGold
-import com.example.migo.ui.theme.MigoSuccess
+import com.example.migo.ui.components.BobbingClayImage
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayBanner
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.components.ClayPathNode
+import com.example.migo.ui.components.ClayProgressBar
+import com.example.migo.ui.components.ClayStat
+import com.example.migo.ui.components.ClayTones
+import com.example.migo.ui.components.PathNodeState
+import com.example.migo.ui.theme.ClayMint
+import com.example.migo.ui.theme.ClayMintSoft
+import com.example.migo.ui.theme.ClayOrange
+import com.example.migo.ui.theme.ClaySun
+import com.example.migo.ui.theme.ClaySunSoft
+import com.example.migo.ui.theme.ClayViolet
+import com.example.migo.ui.theme.ClayVioletSoft
 import java.util.Calendar
 import java.util.Locale
+
+/** Patikada her kaç görevden sonra bir sandık durağı gelir. */
+private const val TASKS_PER_CHEST = 4
+private val RowHeight = 104.dp
+private val NodeSize = 82.dp
+
+/** Patikanın yatay kıvrımı: düğüm merkezinin ortadan sapması (dp). */
+private val Wiggle = floatArrayOf(0f, 0.55f, 0.85f, 0.55f, 0f, -0.55f, -0.85f, -0.55f)
+
+private sealed interface PathStop {
+    data class Task(val task: CareerTask, val index: Int) : PathStop
+    data class Chest(val afterIndex: Int) : PathStop
+}
 
 @Composable
 internal fun HomeScreen(
@@ -80,8 +99,11 @@ internal fun HomeScreen(
     val tasks = session.effectiveTasks()
     val completedTaskIds = session.effectiveCompletedTaskIds()
     val totalSteps = tasks.size.coerceAtLeast(1)
-    val progress = (completedTaskIds.size.toFloat() / totalSteps).coerceIn(0f, 1f)
+    val doneCount = tasks.count { it.id in completedTaskIds }
+    val progress = (doneCount.toFloat() / totalSteps).coerceIn(0f, 1f)
     val nextTask = tasks.firstOrNull { it.id !in completedTaskIds }
+    var selectedTaskId by rememberSaveable { mutableStateOf<String?>(null) }
+    val focusTask = tasks.firstOrNull { it.id == selectedTaskId } ?: nextTask
 
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val greeting = when {
@@ -98,137 +120,353 @@ internal fun HomeScreen(
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        HomeTopBar(streak = session.currentStreak(), xp = doneCount * 10, progress = progress)
+
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "$greeting, $firstName",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Text(
+            "Bugün tek bir anlamlı adım yeter.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(16.dp))
+        ClayBanner(
+            eyebrow = "Rotan · ${session.profile.classLevel}",
+            title = session.targetCareer,
+            trailing = {
                 Text(
-                    text  = "BUGÜN",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.5.sp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text  = "$greeting, $firstName",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text  = "Bugün tek bir anlamlı adım yeter.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "%${(progress * 100).toInt()}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.White
                 )
             }
-            val streak = session.currentStreak()
-            if (streak > 0) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Rounded.LocalFireDepartment,
-                        contentDescription = null,
-                        tint     = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        "$streak gün",
-                        fontWeight = FontWeight.Bold,
-                        color  = MaterialTheme.colorScheme.primary,
-                        style  = MaterialTheme.typography.labelMedium
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text  = firstName.take(1).uppercase(),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize   = 16.sp
-                    )
-                }
-            }
+        )
+        Spacer(Modifier.height(10.dp))
+        ClayProgressBar(progress)
+
+        if (session.actionPlan == null) {
+            Spacer(Modifier.height(16.dp))
+            ClayButton(
+                text = if (isPlanLoading) "Plan hazırlanıyor…" else "30 günlük planı oluştur",
+                onClick = onCreatePlan,
+                enabled = !isPlanLoading,
+                tone = ClayTones.Success,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (!planError.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(planError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Row(modifier = Modifier.fillMaxWidth()) {
-            CareerRouteRail(hasNextTask = nextTask != null)
-
-            Column(modifier = Modifier.weight(1f).padding(start = 18.dp)) {
-                CareerRouteSummary(
-                    session = session,
-                    progress = progress,
-                    onOpenPlan = if (session.actionPlan == null) onCreatePlan else onOpenPlan,
-                    isPlanLoading = isPlanLoading
-                )
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 20.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-
-                if (nextTask != null) {
-                    TodayFocusBlock(
-                        task = nextTask,
-                        onOpenPlan = onOpenPlan,
-                        onComplete = { onToggleTask(nextTask.id) }
-                    )
-                } else {
-                    CompletedPlanCard()
-                }
-
-                if (!planError.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        planError,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
+        Spacer(Modifier.height(20.dp))
+        if (focusTask != null) {
+            FocusCard(
+                task = focusTask,
+                isDone = focusTask.id in completedTaskIds,
+                isNext = focusTask.id == nextTask?.id,
+                onToggle = {
+                    onToggleTask(focusTask.id)
+                    selectedTaskId = null
+                },
+                onOpenPlan = onOpenPlan
+            )
+        } else {
+            HomeCompletedCard()
         }
 
-        val outlookCareer = session.activeCareerRecommendation()
-        if (outlookCareer != null &&
-            (outlookCareer.hiringOutlook.isNotBlank() || outlookCareer.salaryRange.isNotBlank())
-        ) {
-            Spacer(modifier = Modifier.height(24.dp))
-            CareerOutlookRow(outlookCareer)
-        }
+        Spacer(Modifier.height(20.dp))
+        CareerPath(
+            tasks = tasks,
+            completedTaskIds = completedTaskIds,
+            currentId = nextTask?.id,
+            selectedId = focusTask?.id,
+            onSelect = { selectedTaskId = it }
+        )
 
-        Spacer(modifier = Modifier.height(24.dp))
-        CalmInsightCard(
+        Spacer(Modifier.height(12.dp))
+        InsightCard(
             insight = session.dailyInsight,
             isLoading = insightIsLoading,
             fallbackAction = nextTask?.title.orEmpty(),
             onAskCoach = onAskCoach
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
-        HomeQuickActions(
-            onOpenPlan = onOpenPlan,
-            onOpenCoach = onOpenCoach,
-            onOpenTools = onOpenTools
+        val outlookCareer = session.activeCareerRecommendation()
+        if (outlookCareer != null &&
+            (outlookCareer.hiringOutlook.isNotBlank() || outlookCareer.salaryRange.isNotBlank())
+        ) {
+            Spacer(Modifier.height(20.dp))
+            CareerOutlookRow(outlookCareer)
+        }
+
+        Spacer(Modifier.height(20.dp))
+        HomeQuickActions(onOpenPlan = onOpenPlan, onOpenCoach = onOpenCoach, onOpenTools = onOpenTools)
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun HomeTopBar(streak: Int, xp: Int, progress: Float) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ClayImage(ClayArt.mascot, 48.dp)
+        Spacer(Modifier.weight(1f))
+        ClayStat(ClayArt.streak, "$streak", contentDescription = "$streak günlük seri", valueColor = ClayOrange)
+        ClayStat(ClayArt.xp, "$xp", contentDescription = "$xp puan")
+        ClayStat(ClayArt.nodeDone, "%${(progress * 100).toInt()}", contentDescription = "Plan ilerlemesi yüzde ${(progress * 100).toInt()}")
+    }
+}
+
+@Composable
+private fun FocusCard(
+    task: CareerTask,
+    isDone: Boolean,
+    isNext: Boolean,
+    onToggle: () -> Unit,
+    onOpenPlan: () -> Unit
+) {
+    ClayCard(modifier = Modifier.fillMaxWidth()) {
+        val label = when {
+            isDone -> "TAMAMLANDI"
+            isNext -> "BUGÜNÜN ODAĞI"
+            else -> "SIRADAKİ DURAK"
+        }
+        Text(
+            "$label · ${task.durationMinutes} DK",
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
+            color = if (isDone) ClayMint else ClayOrange
         )
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(task.title, style = MaterialTheme.typography.titleLarge)
+        if (task.description.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                task.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ClayButton(
+                text = if (isDone) "Geri al" else "Tamamladım",
+                onClick = onToggle,
+                tone = if (isDone) ClayTones.neutral() else ClayTones.Primary,
+                modifier = Modifier.weight(1f),
+                height = 48.dp
+            )
+            Spacer(Modifier.width(10.dp))
+            TextButton(onClick = onOpenPlan) {
+                Text("Ayrıntı", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+/**
+ * Kıvrımlı patika: görevler düğüm, her [TASKS_PER_CHEST] görevde bir sandık.
+ * Düğümler arası kalın kesikli kil yolu Canvas ile çizilir.
+ */
+@Composable
+private fun CareerPath(
+    tasks: List<CareerTask>,
+    completedTaskIds: Set<String>,
+    currentId: String?,
+    selectedId: String?,
+    onSelect: (String) -> Unit
+) {
+    val stops = buildList<PathStop> {
+        tasks.forEachIndexed { i, task ->
+            add(PathStop.Task(task, i))
+            if ((i + 1) % TASKS_PER_CHEST == 0 && i != tasks.lastIndex) add(PathStop.Chest(i))
+        }
+        if (tasks.isNotEmpty()) add(PathStop.Chest(tasks.lastIndex))
+    }
+    if (stops.isEmpty()) return
+    val currentIndex = tasks.indexOfFirst { it.id == currentId }.let { if (it < 0) tasks.size else it }
+    val trackColor = MaterialTheme.colorScheme.outline
+    val doneColor = ClaySun
+
+    BoxWithConstraints(Modifier.fillMaxWidth().height(RowHeight * stops.size)) {
+        val amplitude: Dp = (maxWidth - NodeSize) / 2 * 0.75f
+        val centers = stops.indices.map { row ->
+            val x = maxWidth / 2 + amplitude * Wiggle[row % Wiggle.size]
+            val y = RowHeight * row + RowHeight / 2
+            x to y
+        }
+        // Tamamlanan kısmın bittiği satır (o satıra kadar yol sarı)
+        val doneRows = stops.indexOfFirst { it is PathStop.Task && it.index >= currentIndex }
+            .let { if (it < 0) stops.size else it }
+
+        Canvas(Modifier.matchParentSize()) {
+            fun pathThrough(from: Int, to: Int): Path = Path().apply {
+                val (x0, y0) = centers[from]
+                moveTo(x0.toPx(), y0.toPx())
+                for (r in from + 1..to) {
+                    val (px, py) = centers[r - 1]
+                    val (cx, cy) = centers[r]
+                    val midY = (py.toPx() + cy.toPx()) / 2
+                    cubicTo(px.toPx(), midY, cx.toPx(), midY, cx.toPx(), cy.toPx())
+                }
+            }
+            val width = 14.dp.toPx()
+            drawPath(
+                pathThrough(0, stops.lastIndex),
+                color = trackColor,
+                style = Stroke(width, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 26f)))
+            )
+            if (doneRows > 0) {
+                drawPath(
+                    pathThrough(0, doneRows.coerceAtMost(stops.lastIndex)),
+                    color = doneColor,
+                    style = Stroke(width, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 26f)))
+                )
+            }
+        }
+
+        stops.forEachIndexed { row, stop ->
+            val (cx, cy) = centers[row]
+            val nodeModifier = Modifier.offset(x = cx - NodeSize / 2, y = cy - NodeSize / 2)
+            when (stop) {
+                is PathStop.Task -> {
+                    val done = stop.task.id in completedTaskIds
+                    val state = when {
+                        done -> PathNodeState.Done
+                        stop.task.id == currentId -> PathNodeState.Current
+                        else -> PathNodeState.Locked
+                    }
+                    val stateLabel = when (state) {
+                        PathNodeState.Done -> "tamamlandı"
+                        PathNodeState.Current -> "bugünün odağı"
+                        else -> "sırada"
+                    }
+                    Box(nodeModifier) {
+                        if (stop.task.id == selectedId && state != PathNodeState.Current) {
+                            Box(
+                                Modifier
+                                    .size(NodeSize)
+                                    .clip(RoundedCornerShape(50))
+                                    .border(3.dp, ClayOrange.copy(alpha = 0.6f), RoundedCornerShape(50))
+                            )
+                        }
+                        ClayPathNode(
+                            state = state,
+                            label = "${stop.index + 1}. adım: ${stop.task.title}, $stateLabel",
+                            onClick = { onSelect(stop.task.id) },
+                            size = NodeSize
+                        )
+                    }
+                    if (state == PathNodeState.Current) {
+                        val mascotOnLeft = Wiggle[row % Wiggle.size] >= 0f
+                        val mx = if (mascotOnLeft) cx - NodeSize - 40.dp else cx + NodeSize / 2 + 6.dp
+                        BobbingClayImage(
+                            ClayArt.mascotWave,
+                            size = 86.dp,
+                            modifier = Modifier.offset(x = mx.coerceAtLeast(0.dp), y = cy - 48.dp)
+                        )
+                    }
+                }
+                is PathStop.Chest -> {
+                    val opened = stop.afterIndex < currentIndex
+                    Box(nodeModifier.size(NodeSize), contentAlignment = Alignment.Center) {
+                        ClayImage(
+                            ClayArt.chest,
+                            size = if (opened) NodeSize else NodeSize * 0.86f,
+                            contentDescription = if (opened) "Ödül durağı açıldı" else "Ödül durağı"
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeCompletedCard() {
+    ClayCard(
+        modifier = Modifier.fillMaxWidth(),
+        color = ClayMintSoft,
+        borderColor = ClayMint
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ClayImage(ClayArt.mascotWave, 72.dp)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("BUGÜNÜN ODAĞI · TAMAM", style = MaterialTheme.typography.labelMedium, color = ClayMint)
+                Text("Tüm adımlar tamamlandı!", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Yeni bir 30 günlük plan için koçtan bir sonraki hedefi iste.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InsightCard(
+    insight: DailyCareerInsight?,
+    isLoading: Boolean,
+    fallbackAction: String,
+    onAskCoach: (String) -> Unit
+) {
+    val prompt = insight?.coachPrompt.orEmpty()
+    ClayCard(
+        modifier = Modifier.fillMaxWidth(),
+        color = ClayVioletSoft,
+        borderColor = ClayViolet.copy(alpha = 0.45f),
+        onClick = if (prompt.isNotBlank()) ({ onAskCoach(prompt) }) else null
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                if (isLoading && insight == null) {
+                    CircularProgressIndicator(Modifier.size(28.dp), color = ClayViolet, strokeWidth = 3.dp)
+                } else {
+                    ClayImage(ClayArt.mascotThink, 64.dp)
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    insight?.title ?: "Migo AI kısa notu",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xFF2B2340)
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    insight?.message ?: fallbackAction.ifBlank {
+                        "Bölümün ve hedefin için bugünün önerisi hazırlanıyor."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF4A4263),
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (prompt.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("AI koçla aç →", style = MaterialTheme.typography.labelLarge, color = ClayViolet)
+                }
+                if (insight != null) {
+                    ReportAiContentButton(
+                        aiText = listOf(insight.title, insight.message).filter { it.isNotBlank() }.joinToString("\n\n")
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -237,34 +475,32 @@ private fun CareerOutlookRow(career: CareerRecommendation) {
     Column {
         Text(
             "KARİYER GÖRÜNÜMÜ",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (career.hiringOutlook.isNotBlank()) {
                 OutlookMetricCard(
-                    icon = Icons.AutoMirrored.Rounded.TrendingUp,
                     label = "İşe alım sinyali",
                     value = career.hiringOutlook,
-                    color = MigoSuccess,
+                    color = ClayMintSoft,
+                    border = ClayMint,
                     modifier = Modifier.weight(1f)
                 )
             }
             if (career.salaryRange.isNotBlank()) {
                 OutlookMetricCard(
-                    icon = Icons.Rounded.Payments,
                     label = "Tahmini maaş (yapay zekâ)",
                     value = compactHomeSalary(career.salaryRange),
-                    color = MigoGold,
+                    color = ClaySunSoft,
+                    border = ClaySun,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
         if (career.salaryRange.isNotBlank()) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 "Maaş aralığı yapay zekâ tahminidir; garanti değildir. Şehre, sektöre ve işverene göre değişir, güncel iş ilanlarından kontrol et.",
                 style = MaterialTheme.typography.bodySmall,
@@ -276,31 +512,22 @@ private fun CareerOutlookRow(career: CareerRecommendation) {
 
 @Composable
 private fun OutlookMetricCard(
-    icon: ImageVector,
     label: String,
     value: String,
     color: Color,
+    border: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(13.dp)) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+    ClayCard(modifier = modifier, color = color, borderColor = border.copy(alpha = 0.6f), contentPadding = PaddingValues(14.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF4A4263))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium,
+            color = Color(0xFF2B2340),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -311,293 +538,35 @@ private fun HomeQuickActions(
     onOpenTools: () -> Unit
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        HomeQuickActionButton(Icons.Rounded.Map, "Yol haritan", onOpenPlan, Modifier.weight(1f))
-        HomeQuickActionButton(Icons.AutoMirrored.Rounded.Chat, "AI koç", onOpenCoach, Modifier.weight(1f))
-        HomeQuickActionButton(Icons.Rounded.PictureAsPdf, "CV analizi", onOpenTools, Modifier.weight(1f))
+        HomeQuickActionButton(ClayArt.tabPlan, "Yol haritan", onOpenPlan, Modifier.weight(1f))
+        HomeQuickActionButton(ClayArt.tabCoach, "AI koç", onOpenCoach, Modifier.weight(1f))
+        HomeQuickActionButton(ClayArt.tabTools, "CV analizi", onOpenTools, Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun HomeQuickActionButton(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        onClick = onClick,
+    ClayCard(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        onClick = onClick,
+        contentPadding = PaddingValues(vertical = 12.dp, horizontal = 6.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.height(6.dp))
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            ClayImage(icon, 52.dp)
+            Spacer(Modifier.height(4.dp))
             Text(
                 label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                fontWeight = FontWeight.ExtraBold
             )
-        }
-    }
-}
-
-@Composable
-private fun CareerRouteRail(hasNextTask: Boolean) {
-    Column(
-        modifier = Modifier.width(20.dp).fillMaxHeight(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 6.dp)
-                .size(12.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
-        )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .width(2.dp)
-                .padding(vertical = 4.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant)
-        )
-        Box(
-            modifier = Modifier
-                .size(12.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.background)
-                .border(
-                    2.dp,
-                    if (hasNextTask) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.outlineVariant,
-                    CircleShape
-                )
-        )
-        Box(
-            modifier = Modifier
-                .weight(0.6f)
-                .width(2.dp)
-                .padding(top = 4.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant)
-        )
-    }
-}
-
-@Composable
-private fun CareerRouteSummary(
-    session: CareerSession,
-    progress: Float,
-    onOpenPlan: () -> Unit,
-    isPlanLoading: Boolean
-) {
-    Column {
-        Text(
-            session.targetCareer,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            "${session.profile.classLevel} · ${session.profile.department}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                "%${(progress * 100).toInt()}",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                "plan ilerlemesi",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(3.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.outlineVariant
-        )
-        if (session.actionPlan == null) {
-            Spacer(modifier = Modifier.height(14.dp))
-            Button(
-                onClick = onOpenPlan,
-                enabled = !isPlanLoading,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                if (isPlanLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("30 günlük planı oluştur", fontWeight = FontWeight.SemiBold)
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TodayFocusBlock(
-    task: CareerTask,
-    onOpenPlan: () -> Unit,
-    onComplete: () -> Unit
-) {
-    Column {
-        Text(
-            "BUGÜNÜN ODAĞI · ${task.durationMinutes} DK",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            task.title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = 25.sp
-        )
-        if (task.description.isNotBlank()) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                task.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 20.sp,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            TextButton(
-                onClick = onOpenPlan,
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.heightIn(min = 44.dp)
-            ) {
-                Text("Ayrıntı", fontWeight = FontWeight.SemiBold)
-            }
-            OutlinedButton(
-                onClick = onComplete,
-                modifier = Modifier.heightIn(min = 44.dp),
-                shape = RoundedCornerShape(4.dp),
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Tamamlandı", fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CalmInsightCard(
-    insight: DailyCareerInsight?,
-    isLoading: Boolean,
-    fallbackAction: String,
-    onAskCoach: (String) -> Unit
-) {
-    val prompt = insight?.coachPrompt.orEmpty()
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = prompt.isNotBlank()) { onAskCoach(prompt) },
-        shape = RoundedCornerShape(4.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(11.dp)
-        ) {
-            if (isLoading && insight == null) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.dp
-                )
-            } else {
-                Icon(
-                    Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    insight?.title ?: "Migo AI kısa notu",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    insight?.message ?: fallbackAction.ifBlank {
-                        "Bölümün ve hedefin için bugünün önerisi hazırlanıyor."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 18.sp,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (prompt.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(5.dp))
-                    Text(
-                        "AI koçla aç →",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                if (insight != null) {
-                    ReportAiContentButton(
-                        aiText = listOf(insight.title, insight.message).filter { it.isNotBlank() }.joinToString("\n\n")
-                    )
-                }
-            }
         }
     }
 }

@@ -5,37 +5,30 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Typography
 import com.example.migo.R
 
-private val provider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
-)
-
-// "Kil" kimliği: başlıklarda yuvarlak hatlı Fredoka, metinde sıcak Nunito.
+// "Kil" kimliği: başlıklarda yuvarlak, tombul Baloo 2; metinde sıcak, yuvarlak uçlu Nunito.
+// Fontlar uygulamaya gömülüdür (res/font, SIL OFL 1.1 — docs/licenses/). İndirilebilir Google
+// Fonts cihazda sessizce Roboto'ya düşüyordu; Fredoka ise Türkçe İ/ğ glifi içermiyor.
 // Eski val adları (MigoOutfit = başlık, MigoInter = metin) korunur; ekranlar ada göre bağlı.
-private val OutfitFont = GoogleFont("Fredoka")
-private val InterFont  = GoogleFont("Nunito")
-
 val MigoOutfit = FontFamily(
-    Font(googleFont = OutfitFont, fontProvider = provider, weight = FontWeight.Normal),
-    Font(googleFont = OutfitFont, fontProvider = provider, weight = FontWeight.Medium),
-    Font(googleFont = OutfitFont, fontProvider = provider, weight = FontWeight.SemiBold),
-    Font(googleFont = OutfitFont, fontProvider = provider, weight = FontWeight.Bold),
+    Font(R.font.baloo2_semibold, FontWeight.Normal),
+    Font(R.font.baloo2_semibold, FontWeight.Medium),
+    Font(R.font.baloo2_semibold, FontWeight.SemiBold),
+    Font(R.font.baloo2_bold, FontWeight.Bold),
+    Font(R.font.baloo2_extrabold, FontWeight.ExtraBold),
+    Font(R.font.baloo2_extrabold, FontWeight.Black),
 )
 
 val MigoInter = FontFamily(
-    Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.Normal),
-    Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.Medium),
-    Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.SemiBold),
-    Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.Bold),
-    Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.ExtraBold),
-    Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.Black),
+    Font(R.font.nunito_medium, FontWeight.Normal),
+    Font(R.font.nunito_medium, FontWeight.Medium),
+    Font(R.font.nunito_semibold, FontWeight.SemiBold),
+    Font(R.font.nunito_bold, FontWeight.Bold),
+    Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
+    Font(R.font.nunito_black, FontWeight.Black),
 )
 
 val MigoTypography = Typography(

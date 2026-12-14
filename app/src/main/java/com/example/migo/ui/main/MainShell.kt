@@ -1,6 +1,18 @@
 package com.example.migo.ui.main
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayImage
+import com.example.migo.ui.theme.ClaySky
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,20 +23,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Chat
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -331,12 +330,12 @@ internal fun dateKey(calendar: Calendar): String =
 
 private const val MAX_SAVED_COACH_MESSAGES = 50
 
-private enum class MainTab(val label: String, val icon: ImageVector) {
-    HOME("Ana Sayfa", Icons.Rounded.Home),
-    PLAN("Planım", Icons.Rounded.Map),
-    TOOLS("Araçlar", Icons.Rounded.Star),
-    COACH("AI Koç", Icons.AutoMirrored.Rounded.Chat),
-    PROFILE("Profil", Icons.Rounded.Person)
+private enum class MainTab(val label: String, @DrawableRes val icon: Int) {
+    HOME("Ana Sayfa", ClayArt.tabHome),
+    PLAN("Planım", ClayArt.tabPlan),
+    TOOLS("Araçlar", ClayArt.tabTools),
+    COACH("AI Koç", ClayArt.tabCoach),
+    PROFILE("Profil", ClayArt.tabProfile)
 }
 
 @Composable
@@ -345,39 +344,32 @@ private fun MigoFloatingNavBar(
     onTabSelected: (MainTab) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.outline))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             MainTab.entries.forEach { tab ->
                 val selected = selectedTab == tab
-                val tint = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                Column(
+                val shape = RoundedCornerShape(16.dp)
+                Box(
                     modifier = Modifier
-                        .clickable { onTabSelected(tab) }
-                        .heightIn(min = 44.dp)
-                        .widthIn(min = 44.dp)
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .clip(shape)
+                        .background(if (selected) ClaySky.copy(alpha = 0.14f) else Color.Transparent)
+                        .border(2.dp, if (selected) ClaySky else Color.Transparent, shape)
+                        .clickable(role = Role.Tab) { onTabSelected(tab) }
+                        .semantics { contentDescription = tab.label; this.selected = selected }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    ClayImage(
                         tab.icon,
-                        contentDescription = tab.label,
-                        tint     = tint,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .clip(CircleShape)
-                            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        size = 42.dp,
+                        modifier = Modifier.graphicsLayer { alpha = if (selected) 1f else 0.72f }
                     )
                 }
             }
