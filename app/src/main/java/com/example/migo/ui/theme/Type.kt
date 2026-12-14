@@ -17,11 +17,10 @@ private val provider = GoogleFont.Provider(
     certificates = R.array.com_google_android_gms_fonts_certs
 )
 
-// "Rota" identity: Space Grotesk / IBM Plex Sans replace Outfit / Inter app-wide.
-// Kept the old val names (MigoOutfit/MigoInter) so every screen that already
-// references them by name picks up the new faces without a rename pass.
-private val OutfitFont = GoogleFont("Space Grotesk")
-private val InterFont  = GoogleFont("IBM Plex Sans")
+// "Kil" kimliği: başlıklarda yuvarlak hatlı Fredoka, metinde sıcak Nunito.
+// Eski val adları (MigoOutfit = başlık, MigoInter = metin) korunur; ekranlar ada göre bağlı.
+private val OutfitFont = GoogleFont("Fredoka")
+private val InterFont  = GoogleFont("Nunito")
 
 val MigoOutfit = FontFamily(
     Font(googleFont = OutfitFont, fontProvider = provider, weight = FontWeight.Normal),
@@ -35,30 +34,32 @@ val MigoInter = FontFamily(
     Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.Medium),
     Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.SemiBold),
     Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.Bold),
+    Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.ExtraBold),
+    Font(googleFont = InterFont, fontProvider = provider, weight = FontWeight.Black),
 )
 
 val MigoTypography = Typography(
     // ─── Display ─────────────────────────────────────────────────────────────
     displayLarge = TextStyle(
         fontFamily = MigoOutfit,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 52.sp,
         lineHeight = 58.sp,
-        letterSpacing = (-1.5).sp
+        letterSpacing = 0.sp
     ),
     displayMedium = TextStyle(
         fontFamily = MigoOutfit,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 42.sp,
         lineHeight = 48.sp,
-        letterSpacing = (-1.0).sp
+        letterSpacing = 0.sp
     ),
     displaySmall = TextStyle(
         fontFamily = MigoOutfit,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
         lineHeight = 40.sp,
-        letterSpacing = (-0.8).sp
+        letterSpacing = 0.sp
     ),
     // ─── Headline ────────────────────────────────────────────────────────────
     headlineLarge = TextStyle(
@@ -66,21 +67,21 @@ val MigoTypography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 30.sp,
         lineHeight = 36.sp,
-        letterSpacing = (-0.5).sp
+        letterSpacing = 0.sp
     ),
     headlineMedium = TextStyle(
         fontFamily = MigoOutfit,
         fontWeight = FontWeight.Bold,
         fontSize = 26.sp,
         lineHeight = 32.sp,
-        letterSpacing = (-0.4).sp
+        letterSpacing = 0.sp
     ),
     headlineSmall = TextStyle(
         fontFamily = MigoOutfit,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
-        letterSpacing = (-0.2).sp
+        letterSpacing = 0.sp
     ),
     // ─── Title ───────────────────────────────────────────────────────────────
     titleLarge = TextStyle(
@@ -88,7 +89,7 @@ val MigoTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
-        letterSpacing = (-0.2).sp
+        letterSpacing = 0.sp
     ),
     titleMedium = TextStyle(
         fontFamily = MigoOutfit,
@@ -107,14 +108,14 @@ val MigoTypography = Typography(
     // ─── Body ────────────────────────────────────────────────────────────────
     bodyLarge = TextStyle(
         fontFamily = MigoInter,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = MigoInter,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 21.sp,
         letterSpacing = 0.sp
@@ -129,21 +130,21 @@ val MigoTypography = Typography(
     // ─── Label ───────────────────────────────────────────────────────────────
     labelLarge = TextStyle(
         fontFamily = MigoInter,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
         fontFamily = MigoInter,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Bold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.3.sp
     ),
     labelSmall = TextStyle(
         fontFamily = MigoInter,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Bold,
         fontSize = 10.sp,
         lineHeight = 14.sp,
         letterSpacing = 0.4.sp
