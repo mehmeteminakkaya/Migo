@@ -49,18 +49,79 @@ import com.example.migo.ui.components.ClayButton
 import com.example.migo.ui.components.ClayCard
 import com.example.migo.ui.components.ClayImage
 import androidx.annotation.DrawableRes
-import kotlinx.coroutines.delay
+import com.example.migo.ui.components.dropIn
+import com.example.migo.ui.components.popIn
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.os.Build
+import android.view.View
+import android.view.animation.AnticipateInterpolator
+import android.view.animation.OvershootInterpolator
+import androidx.compose.runtime.saveable.rememberSaveable
+
+/**
+ * Açılış ekranı kalktı mı? Karşılama koreografisi bunu bekler; aksi hâlde animasyon
+ * sistem açılış ekranının altında oynayıp kullanıcıya hiç görünmez.
+ */
+private val splashGone = mutableStateOf(false)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        splashGone.value = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || savedInstanceState != null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) playSplashExit()
         setContent {
             MigoTheme {
                 MigoApp()
             }
         }
     }
+}
+
+/** Android 12+ açılış ekranı: maskot ikonu önce hafifçe sıkışır, sonra büyüyüp ekranla birlikte kaybolur. */
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+private fun ComponentActivity.playSplashExit() {
+    splashScreen.setOnExitAnimationListener { splash ->
+        val icon: View? = splash.iconView
+        val fade = ObjectAnimator.ofFloat(splash, View.ALPHA, 1f, 0f).apply {
+            startDelay = 140; duration = 260
+        }
+        val set = AnimatorSet()
+        if (icon != null) {
+            val squeeze = AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, 0.86f),
+                    ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, 0.86f)
+                )
+                duration = 130
+                interpolator = AnticipateInterpolator()
+            }
+            val burst = AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(icon, View.SCALE_X, 0.86f, 1.6f),
+                    ObjectAnimator.ofFloat(icon, View.SCALE_Y, 0.86f, 1.6f),
+                    ObjectAnimator.ofFloat(icon, View.TRANSLATION_Y, 0f, -icon.height * 0.18f)
+                )
+                duration = 300
+                interpolator = OvershootInterpolator(1.4f)
+            }
+            squeeze.doOnEndCompat { splashGone.value = true }
+            set.play(squeeze).before(burst)
+            set.play(fade).with(burst)
+        } else {
+            set.play(fade)
+        }
+        set.doOnEndCompat { splashGone.value = true; splash.remove() }
+        set.start()
+    }
+}
+
+private fun AnimatorSet.doOnEndCompat(action: () -> Unit) {
+    addListener(object : android.animation.AnimatorListenerAdapter() {
+        override fun onAnimationEnd(animation: android.animation.Animator) = action()
+        override fun onAnimationCancel(animation: android.animation.Animator) = action()
+    })
 }
 
 @Composable
@@ -133,16 +194,23 @@ private fun MigoApp(viewModel: MigoViewModel = viewModel()) {
                     )
                 }
             }
-            else -> WelcomeScreen(onStartClick = viewModel::start)
+            else -> {
+                // Açılış ekranı dinleyicisi hiç çağrılmazsa (ör. sistem açılış ekranını atladıysa) takılı kalma.
+                LaunchedEffect(Unit) { kotlinx.coroutines.delay(1200); splashGone.value = true }
+                WelcomeScreen(onStartClick = viewModel::start, play = splashGone.value)
+            }
         }
     }
 }
 
 // ─── Welcome Screen ────────────────────────────────────────────────────────────
 @Composable
-fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(80); visible = true }
+fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier, play: Boolean = true) {
+    // Giriş koreografisi bir kez oynar; ekran döndürülünce tekrarlanmaz. `remember` ilk değeri tutar,
+    // böylece bayrağın hemen true yapılması oynayan animasyonu iptal etmez.
+    var introPlayed by rememberSaveable { mutableStateOf(false) }
+    val animate = remember { !introPlayed }
+    LaunchedEffect(play) { if (play) introPlayed = true }
 
     Box(
         modifier = modifier
@@ -164,17 +232,17 @@ fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
                         modifier = Modifier.weight(0.9f),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        WelcomeBrand(visible)
+                        WelcomeBrand(animate, play)
                         Spacer(modifier = Modifier.height(22.dp))
-                        WelcomePitch()
+                        WelcomePitch(animate, play)
                     }
                     Column(
                         modifier = Modifier.weight(1.1f),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        WelcomeFeatures()
+                        WelcomeFeatures(animate, play)
                         Spacer(modifier = Modifier.height(22.dp))
-                        WelcomeCta(onStartClick)
+                        WelcomeCta(onStartClick, animate, play)
                     }
                 }
             } else {
@@ -186,13 +254,13 @@ fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    WelcomeBrand(visible)
+                    WelcomeBrand(animate, play)
                     Spacer(modifier = Modifier.weight(1f))
-                    WelcomePitch()
+                    WelcomePitch(animate, play)
                     Spacer(modifier = Modifier.height(22.dp))
-                    WelcomeFeatures()
+                    WelcomeFeatures(animate, play)
                     Spacer(modifier = Modifier.weight(1f))
-                    WelcomeCta(onStartClick)
+                    WelcomeCta(onStartClick, animate, play)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
             }
@@ -201,63 +269,62 @@ fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WelcomeBrand(visible: Boolean) {
-    val scaleAnim by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.6f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-        label = "mascot_scale"
-    )
+private fun WelcomeBrand(animate: Boolean, play: Boolean) {
     BobbingClayImage(
         ClayArt.mascotWave,
         size = 180.dp,
-        modifier = Modifier.scale(scaleAnim),
+        modifier = Modifier.dropIn(delayMillis = 60, enabled = animate, play = play),
         contentDescription = "Migo maskotu el sallıyor",
         amplitude = 8.dp
     )
     Text(
         stringResource(R.string.app_name),
         style = MaterialTheme.typography.displaySmall,
-        color = ClayOrange
+        color = ClayOrange,
+        modifier = Modifier.popIn(560, animate, play = play)
     )
     Text(
         "AI destekli kariyer rehberi",
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.popIn(640, animate, play = play)
     )
 }
 
 @Composable
-private fun WelcomePitch() {
+private fun WelcomePitch(animate: Boolean, play: Boolean) {
     Text(
         stringResource(R.string.welcome_title),
         style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
+        modifier = Modifier.popIn(720, animate, play = play)
     )
     Spacer(modifier = Modifier.height(10.dp))
     Text(
         stringResource(R.string.welcome_description),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
+        modifier = Modifier.popIn(800, animate, play = play)
     )
 }
 
 @Composable
-private fun WelcomeFeatures() {
-    WelcomeFeature(ClayArt.tabPlan, stringResource(R.string.feature_discover))
+private fun WelcomeFeatures(animate: Boolean, play: Boolean) {
+    WelcomeFeature(ClayArt.tabPlan, stringResource(R.string.feature_discover), Modifier.popIn(900, animate, play = play))
     Spacer(modifier = Modifier.height(10.dp))
-    WelcomeFeature(ClayArt.xp, stringResource(R.string.feature_target))
+    WelcomeFeature(ClayArt.xp, stringResource(R.string.feature_target), Modifier.popIn(990, animate, play = play))
     Spacer(modifier = Modifier.height(10.dp))
-    WelcomeFeature(ClayArt.streak, stringResource(R.string.feature_progress))
+    WelcomeFeature(ClayArt.streak, stringResource(R.string.feature_progress), Modifier.popIn(1080, animate, play = play))
 }
 
 @Composable
-private fun WelcomeCta(onStartClick: () -> Unit) {
+private fun WelcomeCta(onStartClick: () -> Unit, animate: Boolean, play: Boolean) {
     ClayButton(
         text = stringResource(R.string.start_button),
         onClick = onStartClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().popIn(1220, animate, rise = 40.dp, play = play),
         height = 56.dp
     )
     Spacer(modifier = Modifier.height(10.dp))
@@ -265,13 +332,14 @@ private fun WelcomeCta(onStartClick: () -> Unit) {
         stringResource(R.string.start_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
+        modifier = Modifier.popIn(1300, animate, play = play)
     )
 }
 
 @Composable
-private fun WelcomeFeature(@DrawableRes art: Int, text: String) {
-    ClayCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+private fun WelcomeFeature(@DrawableRes art: Int, text: String, modifier: Modifier = Modifier) {
+    ClayCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ClayImage(art, 48.dp)
             Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

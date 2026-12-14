@@ -217,6 +217,11 @@ def mascot(pose="idle"):
     torus((0, 0, 0.9), 0.43, 0.05, "brown")
     shadow_disc(-0.98, 0.9); frame(3.0, (0.12, 0, 0.12))
 
+def app_icon():
+    """Uygulama ikonu ön planı: adaptive icon güvenli alanına (108dp içinde ~66dp) sığan maskot."""
+    mascot("idle")
+    frame(4.7, (0.06, 0, 0.1), elev=10)
+
 def coin(mat, edge):
     cyl((0, 0, -0.18), 1.0, 0.36, edge, bevel=0.12)  # alt kalınlık (basılabilir his)
     return cyl((0, 0, 0.06), 0.96, 0.24, mat, bevel=0.1)
@@ -341,6 +346,7 @@ ASSETS = {
     "node_chest": chest, "stat_streak": flame, "stat_xp": xp_star, "stat_heart": heart,
     "tab_home": tab_home, "tab_plan": tab_map, "tab_tools": tab_tools, "tab_coach": tab_coach,
     "tab_profile": tab_profile, "obj_laptop": laptop, "obj_mic": microphone,
+    "app_icon": app_icon,
 }
 
 for name, fn in ASSETS.items():

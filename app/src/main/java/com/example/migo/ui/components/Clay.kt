@@ -1,7 +1,14 @@
 package com.example.migo.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -482,4 +489,57 @@ fun ClayEmptyState(
 @Composable
 fun ClayDivider(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.outline))
+}
+
+
+/**
+ * Kil parçasının yerine "pıt" diye oturması: aşağıdan gelir, hafifçe büyüyüp yerine yaylanır.
+ * [enabled] false ise öğe doğrudan son hâlinde çizilir (ör. animasyon daha önce oynadıysa).
+ * [play] false iken öğe gizli bekler; true olunca [delayMillis] sonra oynar (ör. açılış ekranı kalkınca).
+ * Öğe animasyon sırasında da semantik ağaçta kalır; erişilebilirlik ve testler etkilenmez.
+ */
+fun Modifier.popIn(delayMillis: Int = 0, enabled: Boolean = true, rise: Dp = 28.dp, play: Boolean = true): Modifier = composed {
+    val progress = remember { Animatable(if (enabled) 0f else 1f) }
+    LaunchedEffect(enabled, play) {
+        if (enabled) {
+            if (!play) return@LaunchedEffect
+            delay(delayMillis.toLong())
+            progress.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow))
+        } else {
+            progress.snapTo(1f)
+        }
+    }
+    val risePx = with(LocalDensity.current) { rise.toPx() }
+    graphicsLayer {
+        val p = progress.value
+        alpha = p.coerceIn(0f, 1f)
+        translationY = (1f - p) * risePx
+        val sc = 0.86f + 0.14f * p
+        scaleX = sc
+        scaleY = sc
+    }
+}
+
+/** Maskotun sahneye yukarıdan düşüp ezilerek konması (squash & stretch). */
+fun Modifier.dropIn(delayMillis: Int = 0, enabled: Boolean = true, from: Dp = 220.dp, play: Boolean = true): Modifier = composed {
+    val fall = remember { Animatable(if (enabled) 0f else 1f) }
+    val squash = remember { Animatable(0f) }
+    LaunchedEffect(enabled, play) {
+        if (!enabled) { fall.snapTo(1f); return@LaunchedEffect }
+        if (!play) return@LaunchedEffect
+        delay(delayMillis.toLong())
+        fall.animateTo(1f, tween(420, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+        squash.snapTo(1f)
+        squash.animateTo(0f, spring(dampingRatio = 0.32f, stiffness = Spring.StiffnessLow))
+    }
+    val fromPx = with(LocalDensity.current) { from.toPx() }
+    graphicsLayer {
+        val f = fall.value
+        alpha = (f * 3f).coerceIn(0f, 1f)
+        translationY = -(1f - f) * fromPx
+        val q = squash.value
+        scaleX = 1f + 0.16f * q
+        scaleY = 1f - 0.16f * q
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+    }
 }

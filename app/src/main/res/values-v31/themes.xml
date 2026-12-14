@@ -3,6 +3,6 @@
     <style name="Theme.Migo.Starting" parent="Theme.Migo">
         <item name="android:windowSplashScreenBackground">@color/migo_splash_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/white</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/migo_icon_background</item>
     </style>
 </resources>

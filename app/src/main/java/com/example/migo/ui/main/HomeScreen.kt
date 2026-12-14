@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +52,8 @@ import com.example.migo.data.model.CareerTask
 import com.example.migo.data.model.DailyCareerInsight
 import com.example.migo.ui.components.BobbingClayImage
 import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.dropIn
+import com.example.migo.ui.components.popIn
 import com.example.migo.ui.components.ClayBanner
 import com.example.migo.ui.components.ClayButton
 import com.example.migo.ui.components.ClayCard
@@ -276,6 +279,9 @@ private fun FocusCard(
     }
 }
 
+/** Patika giriş animasyonu uygulama süreci başına bir kez oynar; sekmeler arası dönüşte tekrarlanmaz. */
+private var pathIntroShown = false
+
 /**
  * Kıvrımlı patika: görevler düğüm, her [TASKS_PER_CHEST] görevde bir sandık.
  * Düğümler arası kalın kesikli kil yolu Canvas ile çizilir.
@@ -337,9 +343,13 @@ private fun CareerPath(
             }
         }
 
+        val animateIntro = remember { !pathIntroShown.also { pathIntroShown = true } }
         stops.forEachIndexed { row, stop ->
             val (cx, cy) = centers[row]
-            val nodeModifier = Modifier.offset(x = cx - NodeSize / 2, y = cy - NodeSize / 2)
+            // Duraklar ilk açılışta yukarıdan aşağı sırayla "pıt pıt" yerine oturur.
+            val nodeModifier = Modifier
+                .offset(x = cx - NodeSize / 2, y = cy - NodeSize / 2)
+                .popIn(delayMillis = 180 + row.coerceAtMost(10) * 70, enabled = animateIntro)
             when (stop) {
                 is PathStop.Task -> {
                     val done = stop.task.id in completedTaskIds
@@ -375,7 +385,9 @@ private fun CareerPath(
                         BobbingClayImage(
                             ClayArt.mascotWave,
                             size = 86.dp,
-                            modifier = Modifier.offset(x = mx.coerceAtLeast(0.dp), y = cy - 48.dp)
+                            modifier = Modifier
+                                .offset(x = mx.coerceAtLeast(0.dp), y = cy - 48.dp)
+                                .dropIn(delayMillis = 260 + row.coerceAtMost(10) * 70, enabled = animateIntro, from = 140.dp)
                         )
                     }
                 }
