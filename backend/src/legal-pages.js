@@ -1,4 +1,4 @@
-const POLICY_VERSION = 1;
+const POLICY_VERSION = 2;
 const LAST_UPDATED = "14 Aralık 2026";
 const CONTACT_NAME = "Mehmet Emin Akkaya";
 const CONTACT_EMAIL = "mehmeteminakkaya12@gmail.com";

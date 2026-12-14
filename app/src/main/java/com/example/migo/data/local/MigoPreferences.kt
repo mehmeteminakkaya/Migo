@@ -397,7 +397,7 @@ class MigoPreferences(
     }
 
     companion object {
-        const val CURRENT_PRIVACY_VERSION = 1
+        const val CURRENT_PRIVACY_VERSION = 2
         private const val PREFERENCES_NAME = "migo_preferences"
         private const val KEY_SESSION = "career_session"
         private const val KEY_INSTALLATION_ID = "installation_id"

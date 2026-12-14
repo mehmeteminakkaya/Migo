@@ -158,7 +158,7 @@ test("public legal pages expose policy metadata and hardened HTML", async () => 
   assert.match(privacyHtml, /maaş aralıkları, AI modelinin ürettiği genel bir tahmindir/);
   assert.equal(terms.status, 200);
   assert.equal(support.status, 200);
-  assert.equal(policy.policyVersion, 1);
+  assert.equal(policy.policyVersion, 2);
   assert.equal(policy.lastUpdated, "2026-12-14");
   assert.equal(policy.privacyUrl, "https://migo.test/privacy");
   assert.equal(policy.retentionDays, 180);
