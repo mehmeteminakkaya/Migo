@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import worker from "../src/index.js";
 import { safeHashEquals } from "../src/auth.js";
-import { coachSystemPrompt, normalizeCoachHistory } from "../src/endpoints.js";
+import { coachSystemPrompt, normalizeCareerAnalysis, normalizeCoachHistory, normalizeHiringOutlook } from "../src/endpoints.js";
+import { clip } from "../src/text.js";
 
 const installationId = "test_installation_1234567890";
 const syncSecret = "abcdefghijklmnopqrstuvwxyzABCDEFGH1234567890_-";
@@ -743,4 +744,32 @@ test("coach prompt still works for older clients without plan context", () => {
   assert.match(prompt, /Hedef rol: Veri Analisti/);
   assert.doesNotMatch(prompt, /bugünkü adımı:/);
   assert.doesNotMatch(prompt, /İlerleme:/);
+});
+
+test("clip cuts display text at a word boundary instead of mid-word", () => {
+  const sentence = "Yazılım geliştiricilere olan talep Türkiye'de yüksek";
+  const clipped = clip(sentence, 40);
+  assert.ok(clipped.length <= 40);
+  assert.ok(clipped.endsWith("…"));
+  assert.ok(!clipped.includes("Türki…"));
+  assert.equal(clip("kısa metin", 40), "kısa metin");
+});
+
+test("hiring outlook becomes a one-word label and keeps the sentence as the note", () => {
+  assert.deepEqual(normalizeHiringOutlook("Yüksek", "Not"), { label: "Yüksek", note: "Not" });
+  const long = normalizeHiringOutlook("Yazılım geliştiricilere olan talep Türkiye'de yüksek", "");
+  assert.equal(long.label, "Yüksek");
+  assert.equal(long.note, "Yazılım geliştiricilere olan talep Türkiye'de yüksek");
+  assert.equal(normalizeHiringOutlook("Talep sınırlı ve rekabet yoğun", "x").label, "Sınırlı");
+});
+
+test("career analysis is normalized and rejects output without careers", () => {
+  const result = normalizeCareerAnalysis({
+    headline: "Başlık",
+    summary: "Özet",
+    careers: [{ title: "A", reason: "r" }, { title: "B", reason: "r" }, { title: "C", reason: "r" }],
+    next_steps: ["Adım bir"]
+  });
+  assert.equal(result.careers.length, 3);
+  assert.throws(() => normalizeCareerAnalysis({ summary: "Özet", careers: [] }));
 });

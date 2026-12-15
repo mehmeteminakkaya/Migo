@@ -23,8 +23,20 @@ export function clean(value, maxLength) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
-export function stringList(value, maxItems) {
-  return Array.isArray(value) ? value.slice(0, maxItems).map((item) => clean(item, 100)).filter(Boolean) : [];
+// Ekranda gösterilen metinler için: sınırı aşan metni kelime ortasından değil, son boşluktan keser
+// ve "…" ekler ("talep Türki" gibi yarım kelimeler görünmesin). Kimlik/girdi alanlarında clean() kalır.
+export function clip(value, maxLength) {
+  if (typeof value !== "string") return "";
+  const text = value.replace(/\s+/g, " ").trim();
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  const base = lastSpace >= maxLength * 0.5 ? cut.slice(0, lastSpace) : cut;
+  return `${base.replace(/[\s,;:.\-–]+$/, "")}…`;
+}
+
+export function stringList(value, maxItems, maxLength = 100) {
+  return Array.isArray(value) ? value.slice(0, maxItems).map((item) => clip(item, maxLength)).filter(Boolean) : [];
 }
 
 export function clampInt(value, min, max, fallback) {

@@ -1,6 +1,6 @@
 import { UserFacingError, json } from "./http.js";
 import { callAi, callAiJson, withAiCoachRules } from "./ai.js";
-import { clampInt, clean, stringList } from "./text.js";
+import { clampInt, clean, clip, stringList } from "./text.js";
 
 export async function careerAnalysis(body, env) {
   const profile = body?.profile || {};
@@ -18,7 +18,11 @@ Gerçekçi ve uygulanabilir öneriler ver. Kesin başarı, iş veya maaş garant
 Yalnızca geçerli JSON döndür. Şema:
 {"headline":"", "summary":"", "inferred_interests":[""], "inferred_skills":[""], "strengths":[""], "careers":[{"title":"","reason":""}], "next_steps":[""]}.
 Tam olarak 5 önerilen ilgi/odak alanı, 5 geliştirilmesi önerilen yetkinlik, 3 potansiyel güçlü yön,
-3 kariyer ve 4 somut adım üret. Yanıt tamamen Türkçe olsun.`;
+3 kariyer ve 4 somut adım üret.
+Uzunluk: headline en fazla 8 kelime; summary en fazla 2 kısa cümle (30 kelime); her career.reason tek cümle,
+en fazla 18 kelime; her next_steps maddesi fiille başlayan somut bir iş, en fazla 12 kelime; liste maddeleri 2-5 kelime.
+Uyarı, garanti reddi veya "bu analiz kişilik testi değildir" gibi cümleler yazma; uyarıları uygulama kendisi gösterir.
+Yanıt tamamen Türkçe olsun.`;
   const student = {
     fullName: clean(profile.fullName, 100),
     university: clean(profile.university, 160),
@@ -31,7 +35,28 @@ Tam olarak 5 önerilen ilgi/odak alanı, 5 geliştirilmesi önerilen yetkinlik, 
     { role: "system", content: system },
     { role: "user", content: `Bu öğrenci için kariyer analizi hazırla: ${JSON.stringify(student)}` }
   ], 1400, 0.35);
-  return json(parsed);
+  return json(normalizeCareerAnalysis(parsed));
+}
+
+export function normalizeCareerAnalysis(parsed) {
+  const careersRaw = Array.isArray(parsed?.careers) ? parsed.careers : Array.isArray(parsed?.branches) ? parsed.branches : [];
+  const careers = careersRaw.slice(0, 6)
+    .map((career) => ({ ...career, title: clip(career?.title, 80), reason: clip(career?.reason, 180) }))
+    .filter((career) => career.title);
+  const result = {
+    ...parsed,
+    headline: clip(parsed?.headline, 90),
+    summary: clip(parsed?.summary, 260),
+    inferred_interests: stringList(parsed?.inferred_interests, 6, 60),
+    inferred_skills: stringList(parsed?.inferred_skills, 6, 60),
+    strengths: stringList(parsed?.strengths, 4, 80),
+    careers,
+    next_steps: stringList(parsed?.next_steps, 5, 120)
+  };
+  if (!result.summary || careers.length < 2) {
+    throw new UserFacingError("AI kariyer analizini eksik oluşturdu.");
+  }
+  return result;
 }
 
 export async function careerDetail(body, env) {
@@ -53,7 +78,15 @@ Yalnızca geçerli JSON döndür. Şema:
 "salary_range":"","salary_note":"","hiring_outlook":"","demand_note":"",
 "requirements":[""],"daily_work":[""],"first_90_days":[""]}.
 Tam olarak 3 rol, 3 çalışma alanı, 3 örnek işveren türü, 4 gereksinim, 3 günlük iş maddesi
-ve 3 ilk 90 gün adımı üret. Yanıt tamamen Türkçe olsun.`;
+ve 3 ilk 90 gün adımı üret.
+Alan kuralları:
+- hiring_outlook yalnızca şu dört değerden biri olsun: "Yüksek", "Orta", "Gelişen", "Sınırlı". Açıklamayı demand_note'a yaz.
+- demand_note ve salary_note tek cümle, en fazla 15 kelime.
+- overview en fazla 2 cümle (35 kelime).
+- roles, work_areas, example_employers maddeleri 2-5 kelime.
+- requirements: beceri, araç veya bilgi alanları (ör. "Kotlin ve Jetpack Compose"), her biri en fazla 6 kelime. Diploma/lisans şartını yalnızca düzenlenmiş meslekte ve tek madde olarak yaz.
+- daily_work ve first_90_days: fiille başlayan, en fazla 10 kelimelik maddeler.
+Yanıt tamamen Türkçe olsun.`;
   const student = {
     university,
     department,
@@ -65,24 +98,46 @@ ve 3 ilk 90 gün adımı üret. Yanıt tamamen Türkçe olsun.`;
     { role: "system", content: system },
     { role: "user", content: `Bu kariyer dalı için künye hazırla: ${JSON.stringify(student)}` }
   ], 900, 0.35);
+  const outlook = normalizeHiringOutlook(parsed?.hiring_outlook, parsed?.demand_note);
   const result = {
-    title: clean(parsed?.title, 120) || branchTitle,
-    overview: clean(parsed?.overview, 500),
-    roles: stringList(parsed?.roles, 6),
-    work_areas: stringList(parsed?.work_areas, 6),
-    example_employers: stringList(parsed?.example_employers, 6),
-    salary_range: clean(parsed?.salary_range, 120),
-    salary_note: clean(parsed?.salary_note, 200),
-    hiring_outlook: clean(parsed?.hiring_outlook, 40),
-    demand_note: clean(parsed?.demand_note, 200),
-    requirements: stringList(parsed?.requirements, 8),
-    daily_work: stringList(parsed?.daily_work, 6),
-    first_90_days: stringList(parsed?.first_90_days, 6)
+    title: clip(parsed?.title, 120) || branchTitle,
+    overview: clip(parsed?.overview, 320),
+    roles: stringList(parsed?.roles, 6, 60),
+    work_areas: stringList(parsed?.work_areas, 6, 60),
+    example_employers: stringList(parsed?.example_employers, 6, 60),
+    salary_range: clip(parsed?.salary_range, 120),
+    salary_note: clip(parsed?.salary_note, 160),
+    hiring_outlook: outlook.label,
+    demand_note: clip(outlook.note, 180),
+    requirements: stringList(parsed?.requirements, 8, 80),
+    daily_work: stringList(parsed?.daily_work, 6, 100),
+    first_90_days: stringList(parsed?.first_90_days, 6, 100)
   };
   if (!result.overview || result.roles.length < 2 || result.requirements.length < 2) {
     throw new UserFacingError("AI branş detayını eksik oluşturdu.");
   }
   return json(result);
+}
+
+const OUTLOOK_LABELS = ["Yüksek", "Orta", "Gelişen", "Sınırlı"];
+
+// Model bazen "Yazılım geliştiricilere olan talep Türkiye'de yüksek" gibi bir cümle döndürür; arayüz ise
+// yarım genişlikte bir kutuda tek kelimelik etiket bekler. Cümleyi demand_note'a taşı, etikete indir.
+export function normalizeHiringOutlook(rawOutlook, rawNote) {
+  const outlook = typeof rawOutlook === "string" ? rawOutlook.trim() : "";
+  const note = typeof rawNote === "string" ? rawNote.trim() : "";
+  const lower = outlook.toLocaleLowerCase("tr-TR");
+  const exact = OUTLOOK_LABELS.find((label) => label.toLocaleLowerCase("tr-TR") === lower.replace(/[.!]$/, ""));
+  if (exact) return { label: exact, note };
+  if (!outlook) return { label: "", note };
+  // Kelime başına göre eşleştir: "az" kalıbı "Yazılım"ın içinde eşleşmesin.
+  const words = lower.split(/[^a-zçğıöşü]+/).filter(Boolean);
+  const has = (...stems) => words.some((word) => stems.some((stem) => word.startsWith(stem)));
+  let label = "Orta";
+  if (has("düşük", "sınırlı", "az", "zayıf", "doygun")) label = "Sınırlı";
+  else if (has("gelişen", "büyü", "artış", "artan", "yükselen")) label = "Gelişen";
+  else if (has("yüksek", "güçlü", "çok", "fazla")) label = "Yüksek";
+  return { label, note: note || outlook };
 }
 
 export async function actionPlan(body, env) {
@@ -110,6 +165,11 @@ Yalnızca geçerli JSON döndür. Şema:
 {"number":1,"title":"","focus":"","outcome":"","actions":[
 {"title":"","description":"","duration_minutes":30,"deliverable":""}]}]}.
 Tam olarak 4 hafta üret, her haftada tam olarak 4 eylem olsun. Her eylem süresi 15-90 dakika arasında olsun.
+Uzunluk (ek kurallardan önce gelir): plan title en fazla 6 kelime; objective tek cümle, en fazla 18 kelime;
+week.title en fazla 5 kelime; week.focus tek kelime; week.outcome tek cümle, en fazla 12 kelime;
+action.title fiille başlayan en fazla 6 kelime; action.description tek cümle, en fazla 20 kelime;
+deliverable en fazla 5 kelimelik bir isim (ör. "Tek sayfalık ürün özeti").
+"Kanıtla", "yetkinliğini göster" gibi soyut kalıplar yerine yapılacak işi yaz.
 Yanıt tamamen Türkçe olsun.`;
   const student = {
     targetCareer,
@@ -129,22 +189,22 @@ Yanıt tamamen Türkçe olsun.`;
     const actionsRaw = Array.isArray(week?.actions) ? week.actions.slice(0, 4) : [];
     return {
       number: weekIndex + 1,
-      title: clean(week?.title, 120),
-      focus: clean(week?.focus, 240),
-      outcome: clean(week?.outcome, 220),
+      title: clip(week?.title, 60),
+      focus: clip(week?.focus, 40),
+      outcome: clip(week?.outcome, 140),
       actions: actionsRaw.map((action, actionIndex) => ({
         id: `w${weekIndex + 1}_a${actionIndex + 1}`,
-        title: clean(action?.title, 140),
-        description: clean(action?.description, 320),
+        title: clip(action?.title, 80),
+        description: clip(action?.description, 180),
         duration_minutes: clampInt(action?.duration_minutes, 15, 90, 30),
-        deliverable: clean(action?.deliverable, 180)
+        deliverable: clip(action?.deliverable, 70)
       }))
     };
   });
 
   const result = {
-    title: clean(parsed?.title, 160) || `${targetCareer} için 30 günlük rota`,
-    objective: clean(parsed?.objective, 420),
+    title: clip(parsed?.title, 80) || `${targetCareer} için 30 günlük rota`,
+    objective: clip(parsed?.objective, 180),
     duration_days: clampInt(parsed?.duration_days, 7, 60, 30),
     weeks
   };
@@ -167,9 +227,9 @@ export async function dailyInsight(body, env) {
   const dateKey = clean(body?.dateKey, 20);
 
   const system = `Sen Migo uygulamasındaki Türkçe günlük kariyer koçusun.
-Öğrenciye bugün için kısa, motive edici ve uygulanabilir bir öneri ver. Kesin başarı garantisi verme.
+Öğrenciye bugün yapacağı tek somut işi söyle. Övgü, motivasyon cümlesi veya "unutma" kalıbı kullanma. Kesin başarı garantisi verme.
 Yalnızca geçerli JSON döndür. Şema: {"title":"","message":"","action_label":"","coach_prompt":""}.
-title en fazla 6 kelime, message en fazla 2 cümle, action_label somut ve kısa bir eylem cümlesi,
+title en fazla 5 kelime, message tek cümle ve en fazla 16 kelime, action_label fiille başlayan en fazla 6 kelime,
 coach_prompt bu eylemi küçük adımlara bölmesini isteyen tek cümlelik bir koç istemi olsun.
 Yanıt tamamen Türkçe olsun.`;
   const student = {
@@ -186,10 +246,10 @@ Yanıt tamamen Türkçe olsun.`;
   ], 350, 0.5);
   const result = {
     date_key: dateKey,
-    title: clean(parsed?.title, 80),
-    message: clean(parsed?.message, 320),
-    action_label: clean(parsed?.action_label, 120),
-    coach_prompt: clean(parsed?.coach_prompt, 280)
+    title: clip(parsed?.title, 60),
+    message: clip(parsed?.message, 180),
+    action_label: clip(parsed?.action_label, 60),
+    coach_prompt: clip(parsed?.coach_prompt, 280)
   };
   if (!result.title || !result.message || !result.action_label) {
     throw new UserFacingError("AI bugünün içgörüsünü eksik oluşturdu.");
@@ -260,9 +320,10 @@ Nasıl cevap verirsin:
 - Önce sorunun kendisine 1-2 cümleyle doğrudan cevap ver; soruyu tekrar etme, genel giriş cümlesi kurma.
 - Tavsiyeyi kullanıcının sınıfına ve plandaki bugünkü adımına bağla; uygunsa "bugünkü adımın" ile ilişkisini söyle.
 - Somut ol: araç, kaynak türü, çıktı (ör. "GitHub'a README'li küçük bir proje"), süre ve ölçülebilir hedef ver.
-- Uygunsa en fazla 4 maddelik numaralı eylem listesiyle bitir; her madde tek cümle ve bu hafta yapılabilir olsun.
+- Uygunsa en fazla 4 maddelik numaralı eylem listesiyle bitir. Her maddeyi tam olarak "N. Kısa başlık: tek cümle açıklama" biçiminde yaz (başlık en fazla 5 kelime); her madde bu hafta yapılabilir olsun.
+- Bugünkü adımdan söz ederken plandaki adımın adını aynen kullan; kendi kalıbını ("... yetkinliğini kanıtla" gibi) uydurma.
 - Gerekirse tek bir netleştirici soru sor, ama önce yine de işe yarar bir cevap ver.
-- Toplam 180 kelimeyi geçme. Başlık (#), tablo veya emoji kullanma.
+- Toplam 130 kelimeyi geçme. Başlık (#), tablo veya emoji kullanma.
 
 Sınırlar: İş, maaş, kabul veya başarı garantisi verme. Güncel ilan, tarih veya rakam bilmiyorsan uydurma; nereden kontrol edeceğini söyle. Staj tek yol değildir; gerekirse eşdeğer alternatif (proje, gönüllülük, topluluk, yarışma) öner. Düzenlemeye tabi mesleklerde (ör. psikolog, avukat, öğretmen) gerçek yasal şartları belirt.`;
 }
@@ -320,11 +381,11 @@ export async function cvAnalysis(body, env) {
     : 0;
   const result = {
     score,
-    summary: clean(parsed?.summary, 600),
-    strengths: stringList(parsed?.strengths, 3),
-    improvements: stringList(parsed?.improvements, 4),
-    missing_keywords: stringList(parsed?.missing_keywords, 6),
-    rewritten_bullets: stringList(parsed?.rewritten_bullets, 3)
+    summary: clip(parsed?.summary, 400),
+    strengths: stringList(parsed?.strengths, 3, 140),
+    improvements: stringList(parsed?.improvements, 4, 160),
+    missing_keywords: stringList(parsed?.missing_keywords, 6, 40),
+    rewritten_bullets: stringList(parsed?.rewritten_bullets, 3, 220)
   };
   if (!result.summary || result.strengths.length === 0 || result.improvements.length === 0) {
     throw new UserFacingError("AI CV analizini eksik oluşturdu.");
