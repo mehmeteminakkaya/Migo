@@ -39,7 +39,7 @@ internal fun storeDemoSession() = CareerSession(
             scoreType = "SAY"
         ),
         interests = listOf("Mobil geliştirme", "Yapay zekâ ve veri", "Ürün teknolojileri"),
-        skills = listOf("Uzmanlık projesi", "Staj deneyimi", "Teknik mülakat"),
+        skills = listOf("Uzmanlık projesi", "Staj veya eşdeğer proje", "Teknik mülakat"),
         analysis = CareerAnalysis(
             headline = "Bilgisayar Mühendisliği 3. sınıf kariyer haritası",
             summary = "Bu harita bölümün ve sınıf seviyen temel alınarak hazırlandı; kişisel uygunluk sıralaması değildir.",
@@ -69,7 +69,7 @@ internal fun storeDemoSession() = CareerSession(
                 "Haftada iki teknik mülakat sorusu çöz",
                 "Mobil ürün ekiplerinden üç kişiyle tanış"
             ),
-            levelFocusTitle = "Uzmanlaş ve deneyimini kanıtla",
+            levelFocusTitle = "Bir alanda derinleş",
             levelFocusDescription = "Üçüncü sınıfta bir branş seçip staj ve portföy çıktılarıyla hedefini görünür hâle getir.",
             roadmap = listOf(
                 CareerRoadmapStep("Bu hafta", "Branşları karşılaştır", "Dört alanın rol ve gereksinimlerini incele."),
@@ -160,7 +160,7 @@ internal fun storeDemoSession() = CareerSession(
                         CareerPlanAction(
                             id = "preview_w3_a1",
                             title = "Kritik akışı test et",
-                            description = "En önemli kullanıcı akışı için birkaç otomatik test yaz; en azından hatasız çalıştığını kanıtla.",
+                            description = "En önemli kullanıcı akışı için birkaç otomatik test yaz; ana akışın hatasız çalıştığını göster.",
                             durationMinutes = 45,
                             deliverable = "Test raporu"
                         ),
@@ -222,11 +222,11 @@ internal fun storeDemoSession() = CareerSession(
             CoachMessage("Merhaba Deniz! Android Geliştirici hedefin için bugün net bir adım seçelim.", false),
             CoachMessage("Portföyümde ilk olarak neyi göstermeliyim?", true),
             CoachMessage(
-                "Tek bir güçlü proje en iyi başlangıç; bugünkü adımın da tam bu: Kotlin yetkinliğini kanıtlamak.\n" +
-                    "1. Bu hafta 2-3 ekranlı küçük bir uygulama seç, örneğin ders programı takipçisi.\n" +
-                    "2. GitHub'a README ile koy: problem, verdiğin kararlar ve iki ekran görüntüsü.\n" +
-                    "3. README'ye ölçülebilir bir sonuç ekle, örneğin test sayısı ya da açılış süresi.\n" +
-                    "4. Bağlantıyı CV'ne ve LinkedIn öne çıkanlarına ekle.",
+                "Tek bir güçlü proje en iyi başlangıç.\n" +
+                    "1. Küçük uygulama seç: 2-3 ekranlı bir ders programı takipçisi gibi.\n" +
+                    "2. GitHub'a koy: README'de problem, kararların ve iki ekran görüntüsü.\n" +
+                    "3. Sonuç ekle: test sayısı ya da açılış süresi gibi ölçülebilir bir veri.\n" +
+                    "4. Paylaş: bağlantıyı CV'ne ve LinkedIn öne çıkanlarına ekle.",
                 false
             )
         )

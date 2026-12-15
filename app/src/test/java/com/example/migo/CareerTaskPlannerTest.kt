@@ -33,20 +33,21 @@ class CareerTaskPlannerTest {
     }
 
     @Test
-    fun build_prioritizesCareerRequirementsAndClassLevel() {
+    fun build_startsWithClassLevelTaskAndNeverTurnsRequirementsIntoTasks() {
         val tasks = CareerTaskPlanner.build(
             targetCareer = "Android Geliştirici",
             nextSteps = listOf("Bir portföy projesi yayınla"),
             recommendation = CareerRecommendation(
                 title = "Mobil Uygulama Geliştirme",
                 reason = "Mobil ürün geliştirme",
-                requirements = listOf("Kotlin", "Mobil mimari", "Git")
+                requirements = listOf("Bilgisayar mühendisliği veya ilgili alanda lisans derecesi", "Kotlin", "Git")
             ),
             classLevel = "3. sınıf"
         )
 
-        assertEquals(listOf("career_requirement_0", "career_requirement_1"), tasks.take(2).map { it.id })
-        assertTrue(tasks.any { it.id == "level_focus" && "başlangıç rolünü" in it.title.lowercase() })
+        assertEquals("level_focus", tasks.first().id)
+        assertTrue("başlangıç rolünü" in tasks.first().title.lowercase())
+        assertTrue(tasks.none { "derece" in it.title.lowercase() || "kanıtla" in it.title.lowercase() })
         assertTrue(tasks.any { it.category == "Portföy" })
     }
 
@@ -59,8 +60,8 @@ class CareerTaskPlannerTest {
             )
         )
 
-        val task = tasks.first()
-        assertEquals("Opsiyonel staj veya eşdeğer uygulama", task.title)
+        val task = tasks.first { it.id == "ai_0" }
+        assertEquals("Staj ya da eşdeğer proje (isteğe bağlı)", task.title)
         assertEquals("Uygulama", task.category)
         assertFalse(task.title.contains("**"))
         assertFalse(task.title.startsWith("1."))

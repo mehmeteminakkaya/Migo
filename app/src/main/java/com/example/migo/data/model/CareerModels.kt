@@ -163,21 +163,18 @@ object AiContentSanitizer {
 }
 
 object CareerTaskPlanner {
+    private val TR: java.util.Locale = java.util.Locale.forLanguageTag("tr")
+
+    @Suppress("UNUSED_PARAMETER") // eski çağıranlarla uyum için tutuluyor
     fun build(
         targetCareer: String,
         nextSteps: List<String>,
         recommendation: CareerRecommendation? = null,
         classLevel: String = ""
     ): List<CareerTask> {
-        val careerRequirements = recommendation?.requirements.orEmpty().take(2).mapIndexed { index, requirement ->
-            CareerTask(
-                id = "career_requirement_$index",
-                title = "${AiContentSanitizer.inline(requirement, 80)} yetkinliğini kanıtla",
-                category = "Yetkinlik",
-                durationMinutes = 45,
-                description = "Küçük bir uygulama, analiz veya portföy çıktısı üret ve tamamlandığını kaydet."
-            )
-        }
+        // Gereksinimler (ör. "lisans derecesi", "Kotlin") görev değildir; bir gereksinimi "yetkinliğini
+        // kanıtla" kalıbına sokmak 4. sınıf bir öğrenciye "lisans derecesi kazan" demek oluyordu.
+        // Somut adımlar sınıfa özel görevden ve AI'ın next_steps listesinden gelir.
         val generated = nextSteps.take(4).mapIndexed { index, step ->
             val parsed = AiContentSanitizer.taskText(step)
             CareerTask(
@@ -212,9 +209,9 @@ object CareerTaskPlanner {
                 "Yanıtlarını örnek ve kanıtlarla yaz; geliştireceğin iki noktayı işaretle."
             )
         )
-        return (careerRequirements + generated + listOfNotNull(levelTask) + common)
+        return (listOfNotNull(levelTask) + generated + common)
             .map(::normalize)
-            .distinctBy { it.title.lowercase() }
+            .distinctBy { it.title.lowercase(TR) }
     }
 
     /**
@@ -229,7 +226,7 @@ object CareerTaskPlanner {
             .map { parsed ->
                 normalize(
                     CareerTask(
-                        id = "cv_" + parsed.title.lowercase().hashCode().toUInt().toString(16),
+                        id = "cv_" + parsed.title.lowercase(TR).hashCode().toUInt().toString(16),
                         title = parsed.title,
                         category = "CV",
                         durationMinutes = 30,
@@ -255,10 +252,10 @@ object CareerTaskPlanner {
                 320
             )
         )
-        val internshipText = "${normalized.title} ${normalized.description}".lowercase()
+        val internshipText = "${normalized.title} ${normalized.description}".lowercase(TR)
         return if ("staj" in internshipText) {
             normalized.copy(
-                title = "Opsiyonel staj veya eşdeğer uygulama",
+                title = "Staj ya da eşdeğer proje (isteğe bağlı)",
                 category = "Uygulama",
                 description = "Erişimin varsa stajı değerlendir; yoksa aynı kazanımı proje, laboratuvar, vaka analizi veya gönüllü çalışmayla üret."
             )
@@ -266,7 +263,7 @@ object CareerTaskPlanner {
     }
 
     private fun categoryFor(step: String): String {
-        val normalized = step.lowercase()
+        val normalized = step.lowercase(TR)
         return when {
             listOf("proje", "portföy", "github", "yayınla").any(normalized::contains) -> "Portföy"
             listOf("tanış", "bağlantı", "topluluk", "network").any(normalized::contains) -> "Network"
@@ -278,31 +275,33 @@ object CareerTaskPlanner {
     }
 
     private fun levelSpecificTask(targetCareer: String, classLevel: String): CareerTask? {
-        val normalized = classLevel.lowercase()
+        val normalized = classLevel.lowercase(TR)
         if (normalized.isBlank()) return null
+        // "1. sınıf" gibi değerlerde baştaki rakam belirleyicidir; "mezun" gibi metinlerde rakam yoktur.
+        val year = Regex("""^\s*(\d)""").find(normalized)?.groupValues?.get(1)
         return when {
-            "1" in normalized -> CareerTask(
+            year == "1" -> CareerTask(
                 "level_focus",
                 "$targetCareer alanında çalışan iki rolü karşılaştır",
                 "Keşif",
                 25,
                 "Günlük işlerini, gerekli eğitimi ve başlangıç koşullarını kısa bir tabloda karşılaştır."
             )
-            "2" in normalized -> CareerTask(
+            year == "2" -> CareerTask(
                 "level_focus",
                 "$targetCareer için bir mini proje kapsamı yaz",
                 "Portföy",
                 35,
                 "Bir haftada üretilebilecek çıktıyı, araçları ve bitti kriterini tanımla."
             )
-            "3" in normalized -> CareerTask(
+            year == "3" -> CareerTask(
                 "level_focus",
                 "$targetCareer odaklı 5 başlangıç rolünü karşılaştır",
                 "Uygulama",
                 35,
                 "İlan, proje özeti veya vaka örneklerindeki ortak becerileri sırala; geliştireceğin ilk açığı seç."
             )
-            "4" in normalized || "mezun" in normalized -> CareerTask(
+            year == "4" || year == "5" || year == "6" || "mezun" in normalized -> CareerTask(
                 "level_focus",
                 "$targetCareer için hedeflediğin 10 şirketlik başvuru listesi oluştur",
                 "Başvuru",
