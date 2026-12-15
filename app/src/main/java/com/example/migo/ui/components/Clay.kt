@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -190,9 +191,9 @@ fun ClayButton(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val drop by animateDpAsState(if (pressed && enabled) LipHeight else 0.dp, spring(), label = "press")
+    // En az [height]; büyük yazı boyutunda metin iki satıra inip butonu uzatır (sabit yükseklik kesiyordu).
     Box(
         modifier = modifier
-            .height(height + LipHeight)
             .clickable(
                 interactionSource = source,
                 indication = null,
@@ -203,21 +204,21 @@ fun ClayButton(
     ) {
         Box(
             Modifier
-                .fillMaxWidth()
-                .height(height)
-                .offset(y = LipHeight)
+                .matchParentSize()
+                .padding(top = LipHeight)
                 .clip(shape)
                 .background(t.shade)
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(height)
+                .padding(bottom = LipHeight)
                 .offset(y = drop)
+                .heightIn(min = height)
                 .clip(shape)
                 .background(t.face)
                 .then(if (outlined) Modifier.border(2.dp, t.shade, shape) else Modifier)
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = 18.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -230,7 +231,8 @@ fun ClayButton(
                 color = t.content,
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = MigoOutfit, fontWeight = FontWeight.Bold, fontSize = 18.sp),
                 textAlign = TextAlign.Center,
-                maxLines = 1
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

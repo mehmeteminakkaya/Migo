@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -44,12 +46,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,8 +65,6 @@ import com.example.migo.ui.components.ClayArt
 import com.example.migo.ui.components.ClayButton
 import com.example.migo.ui.components.ClayCard
 import com.example.migo.ui.components.ClayImage
-import com.example.migo.ui.theme.ClayMint
-import com.example.migo.ui.theme.ClayOrange
 import com.example.migo.ui.theme.ClayRed
 import com.example.migo.ui.theme.ClayRedSoft
 import com.example.migo.ui.theme.ClaySky
@@ -191,15 +191,11 @@ private fun CoachHeader(targetCareer: String, onNewConversation: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Migo AI Koç", style = MaterialTheme.typography.titleLarge)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(ClayMint))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "Çevrimiçi • Kişisel kariyer koçun",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    "Kariyer koçun",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             IconButton(onClick = onNewConversation) {
                 Icon(Icons.Rounded.Refresh, contentDescription = "Yeni sohbet", tint = ClayViolet)
@@ -292,10 +288,10 @@ private fun CoachAnswerCard(text: String, reportable: Boolean) {
                     CoachTimelineStep(step = step, isLast = index == content.steps.lastIndex)
                 }
                 Text(
-                    "Hepsini birden değil, bugün yalnızca ilk adımı tamamla.",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ClayOrange,
-                    modifier = Modifier.padding(top = 4.dp)
+                    "Bugün sadece 1. adım.",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, start = 44.dp)
                 )
             }
 
@@ -306,8 +302,9 @@ private fun CoachAnswerCard(text: String, reportable: Boolean) {
 
 @Composable
 private fun CoachTimelineStep(step: CoachStep, isLast: Boolean) {
-    Row(Modifier.fillMaxWidth()) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // Bağlayıcı çizgi kartın gerçek yüksekliğini izler (sabit yükseklik uzun AI metninde boşluk/taşma bırakıyordu).
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier.size(34.dp).clip(CircleShape).background(ClayViolet),
                 contentAlignment = Alignment.Center
@@ -315,7 +312,7 @@ private fun CoachTimelineStep(step: CoachStep, isLast: Boolean) {
                 Text(step.number.toString(), color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
             if (!isLast) {
-                Box(Modifier.width(4.dp).height(70.dp).clip(RoundedCornerShape(2.dp)).background(ClayVioletSoft))
+                Box(Modifier.width(4.dp).weight(1f).clip(RoundedCornerShape(2.dp)).background(ClayVioletSoft))
             }
         }
         Spacer(Modifier.width(10.dp))
@@ -324,10 +321,16 @@ private fun CoachTimelineStep(step: CoachStep, isLast: Boolean) {
             contentPadding = PaddingValues(12.dp),
             corner = 16.dp
         ) {
-            Text(step.title, style = MaterialTheme.typography.titleMedium, color = ClayVioletShade)
+            if (step.title.isNotBlank()) {
+                Text(step.title, style = MaterialTheme.typography.titleMedium, color = ClayVioletShade)
+            }
             if (step.detail.isNotBlank()) {
-                Spacer(Modifier.height(3.dp))
-                Text(step.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (step.title.isNotBlank()) Spacer(Modifier.height(3.dp))
+                Text(
+                    step.detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (step.title.isBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -533,22 +536,31 @@ private fun parseCoachContent(text: String): ParsedCoachContent {
         val contentStart = match.range.last + 1
         val contentEnd = matches.getOrNull(index + 1)?.range?.first ?: text.length
         val clean = cleanCoachMarkdown(text.substring(contentStart, contentEnd))
-        val colon = clean.indexOf(':')
-        val sentence = clean.indexOf('.')
-        val splitAt = when {
-            colon in 1..80 -> colon
-            sentence in 1..70 -> sentence
-            else -> -1
-        }
-        val title = if (splitAt > 0) clean.substring(0, splitAt).trim() else "Adım ${index + 1}"
-        val detail = if (splitAt > 0) clean.substring(splitAt + 1).trim() else clean
+        val step = splitCoachStep(clean)
         CoachStep(
             number = match.groupValues[1].toIntOrNull() ?: index + 1,
-            title = title,
-            detail = detail
+            title = step.first,
+            detail = step.second
         )
     }
     return ParsedCoachContent(intro = intro, steps = steps)
+}
+
+private val TR_LOCALE: java.util.Locale = java.util.Locale.forLanguageTag("tr")
+
+/**
+ * "Kısa başlık: açıklama" biçimindeki maddeyi ikiye ayırır. Başlık yalnızca kısa bir iki nokta öncesi
+ * metinse ayrılır; aksi halde madde başlıksız tek cümle olarak kalır ("Adım N" gibi sahte başlık yok,
+ * "2.5" veya "vb." içindeki nokta bölme noktası sayılmaz).
+ */
+internal fun splitCoachStep(text: String): Pair<String, String> {
+    val colon = text.indexOf(':')
+    val (title, detail) = if (colon in 1..48) {
+        text.substring(0, colon).trim() to text.substring(colon + 1).trim()
+    } else {
+        "" to text.trim()
+    }
+    return title to detail.replaceFirstChar { if (it.isLowerCase()) it.titlecase(TR_LOCALE) else it.toString() }
 }
 
 private fun cleanCoachMarkdown(text: String): String = text

@@ -36,9 +36,6 @@ import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.WorkOutline
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,7 +45,6 @@ import com.example.migo.ui.components.ClayArt
 import com.example.migo.ui.components.ClayButton
 import com.example.migo.ui.components.ClayCard
 import com.example.migo.ui.components.ClayImage
-import com.example.migo.ui.components.ClayProgressBar
 import com.example.migo.ui.components.ClayTones
 import com.example.migo.ui.theme.ClayOrange
 import com.example.migo.ui.theme.ClayOrangeShade
@@ -60,11 +56,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -173,7 +169,6 @@ fun CareerAnalysisScreen(
                 )
                 Spacer(modifier = Modifier.size(48.dp))
             }
-            ClayProgressBar(1f, modifier = Modifier.padding(horizontal = 20.dp), height = 14.dp)
 
             Column(
                 modifier = Modifier
@@ -181,24 +176,6 @@ fun CareerAnalysisScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 20.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        "PROGRAM + SINIF ANALİZİ",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-
                 ProgramHero(analysis)
 
                 if (analysis.levelFocusTitle.isNotBlank()) {
@@ -225,7 +202,7 @@ fun CareerAnalysisScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "Kartlar uygunluk sırası değildir. Bir branşa dokunup rollerini, koşullarını ve piyasa görünümünü incele.",
+                        "Sıralama yok. Birine dokun, ayrıntısını gör.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 21.sp
@@ -272,14 +249,6 @@ fun CareerAnalysisScreen(
                     FocusAreasPanel(analysis.strengths)
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    "Bir branşa dokunarak rolleri, çalışma alanlarını, gereksinimleri ve piyasa görünümünü inceleyebilirsin.",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
@@ -410,7 +379,7 @@ private fun MarketEstimateNotice() {
                 modifier = Modifier.size(19.dp)
             )
             Text(
-                "Gördüğün maaş aralıkları yapay zekâ tahminidir; garanti değildir. Şehre, sektöre ve işverene göre değişir, güncel iş ilanlarından kontrol et.",
+                "Maaşlar yapay zekâ tahminidir, garanti değildir; güncel ilanlardan kontrol et.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 18.sp
@@ -680,7 +649,7 @@ private fun CareerBranchCard(
                     if (branch.salaryRange.isNotBlank()) {
                         InlineMetric(
                             icon = Icons.Rounded.Payments,
-                            label = "Tahmini maaş (yapay zekâ)",
+                            label = "Tahmini maaş",
                             value = branch.salaryRange.compactSalary(),
                             modifier = Modifier.weight(1f)
                         )
@@ -869,7 +838,7 @@ private fun BranchDetailsSheet(
                 if (branch.salaryRange.isNotBlank()) {
                     DetailMetricCard(
                         icon = Icons.Rounded.Payments,
-                        label = "Tahmini maaş aralığı (yapay zekâ tahmini)",
+                        label = "Tahmini maaş (AI)",
                         value = branch.salaryRange.compactSalary(),
                         color = MigoGold,
                         modifier = Modifier.weight(1f)
@@ -878,7 +847,7 @@ private fun BranchDetailsSheet(
                 if (branch.hiringOutlook.isNotBlank()) {
                     DetailMetricCard(
                         icon = Icons.AutoMirrored.Rounded.TrendingUp,
-                        label = "İşe alım sinyali",
+                        label = "Talep",
                         value = branch.hiringOutlook,
                         color = MigoSuccess,
                         modifier = Modifier.weight(1f)
@@ -910,7 +879,7 @@ private fun BranchDetailsSheet(
         NumberedDetailTimeline(
             icon = Icons.Rounded.AutoAwesome,
             title = "Bu işte bir gün",
-            subtitle = "Rolün günlük akışında karşılaşabileceğin işler",
+            subtitle = "",
             items = branch.dailyWork
         )
         DetailSection(Icons.Rounded.WorkOutline, "Çalışabileceğin roller", branch.roles)
@@ -919,7 +888,7 @@ private fun BranchDetailsSheet(
         NumberedDetailTimeline(
             icon = Icons.Rounded.Route,
             title = "İlk 90 gün rotası",
-            subtitle = "Bu branşı denemek için düşük riskli başlangıç",
+            subtitle = "",
             items = branch.first90Days
         )
         DetailSection(Icons.Rounded.Apartment, "Örnek işveren ekosistemi", branch.exampleEmployers)
@@ -942,7 +911,7 @@ private fun BranchDetailsSheet(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Bu içerik kişilik testi değil, bölüm içindeki bir kariyer yönü rehberidir. Maaş aralığı yapay zekâ tahminidir; teklif veya iş garantisi değildir. Şehre, sektöre ve işverene göre değişir, güncel iş ilanlarından kontrol et.",
+                    "Kişilik testi değil, yön rehberi. Maaş yapay zekâ tahminidir; iş garantisi değildir.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp
@@ -978,7 +947,7 @@ private fun NumberedDetailTimeline(
         Spacer(modifier = Modifier.width(8.dp))
         Column {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     Spacer(modifier = Modifier.height(11.dp))
@@ -1072,7 +1041,7 @@ private fun DetailMetricCard(
             Spacer(modifier = Modifier.height(8.dp))
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -22,6 +22,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.example.migo.ui.theme.ClayOrange
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,10 +118,13 @@ internal fun RoadmapScreen(
                 )
             }
             Spacer(Modifier.height(14.dp))
-            plan.weeks.forEachIndexed { i, week ->
+            // Tek vurgu rengi: haftalar renk renk değil, sıradaki adım öne çıksın.
+            val currentId = tasks.firstOrNull { it.id !in completedTaskIds }?.id
+            plan.weeks.forEach { week ->
                 ActionPlanWeek(
                     week = week,
-                    tone = ClayTones.cycle(i),
+                    tone = ClayTones.Primary,
+                    currentId = currentId,
                     completedTaskIds = completedTaskIds,
                     onToggleAction = onToggleTask
                 )
@@ -129,23 +135,30 @@ internal fun RoadmapScreen(
             Spacer(Modifier.height(22.dp))
         }
 
-        // Plan varken burada yalnızca planda olmayan görevler (CV analizinden eklenenler) listelenir.
-        val supportingTasks = if (plan == null) tasks else tasks.filter { it.id !in planActionIds }
-        if (supportingTasks.isNotEmpty()) {
-            Text(
-                if (plan == null) "Başlangıç adımları" else "CV'den eklenen görevler",
-                style = MaterialTheme.typography.titleLarge
+        // Plan varken burada yalnızca planda olmayan görevler listelenir: CV analizinden eklenenler ve
+        // plan öncesinde tamamlanmış başlangıç adımları.
+        val offPlan = if (plan == null) tasks else tasks.filter { it.id !in planActionIds }
+        val groups = if (plan == null) {
+            listOf("Başlangıç adımları" to offPlan)
+        } else {
+            listOf(
+                "CV'den eklenen görevler" to offPlan.filter { it.id.startsWith(CV_TASK_ID_PREFIX) },
+                "Tamamlanan başlangıç adımları" to offPlan.filterNot { it.id.startsWith(CV_TASK_ID_PREFIX) }
             )
-            Spacer(Modifier.height(10.dp))
         }
-        supportingTasks.forEachIndexed { index, task ->
-            RoadmapTaskCard(
-                step = index + 1,
-                task = task,
-                completed = task.id in completedTaskIds,
-                onClick = { onToggleTask(task.id) }
-            )
-            if (index != supportingTasks.lastIndex) Spacer(Modifier.height(12.dp))
+        groups.filter { it.second.isNotEmpty() }.forEach { (title, groupTasks) ->
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(10.dp))
+            groupTasks.forEachIndexed { index, task ->
+                RoadmapTaskCard(
+                    step = index + 1,
+                    task = task,
+                    completed = task.id in completedTaskIds,
+                    onClick = { onToggleTask(task.id) }
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+            Spacer(Modifier.height(10.dp))
         }
         if (progress == 1f) {
             Spacer(Modifier.height(14.dp))
@@ -206,6 +219,7 @@ private fun ActionPlanEmptyState(
 private fun ActionPlanWeek(
     week: CareerPlanWeek,
     tone: ClayTone,
+    currentId: String?,
     completedTaskIds: Set<String>,
     onToggleAction: (String) -> Unit
 ) {
@@ -242,6 +256,7 @@ private fun ActionPlanWeek(
                     action = action,
                     number = index + 1,
                     completed = action.id in completedTaskIds,
+                    isCurrent = action.id == currentId,
                     tone = tone,
                     onToggle = { onToggleAction(action.id) }
                 )
@@ -250,26 +265,35 @@ private fun ActionPlanWeek(
     }
 }
 
-/** Basılınca tamamlandı/geri alındı olan kil görev kartı. */
+/**
+ * Plan görev kartı. Tamamlama yalnızca soldaki rozetten yapılır (kartın tamamı değil): kaydırırken
+ * yanlışlıkla görev işaretlenmesin; rozete tekrar dokunmak geri alır.
+ */
 @Composable
 private fun PlanActionCard(
     action: CareerPlanAction,
     number: Int,
     completed: Boolean,
+    isCurrent: Boolean,
     tone: ClayTone,
     onToggle: () -> Unit
 ) {
     ClayCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { stateDescription = if (completed) "Tamamlandı" else "Tamamlanmadı" },
+        modifier = Modifier.fillMaxWidth(),
         color = if (completed) ClayMintSoft else MaterialTheme.colorScheme.surface,
-        borderColor = if (completed) ClayMint.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline,
-        contentPadding = PaddingValues(14.dp),
-        onClick = onToggle
+        borderColor = when {
+            completed -> ClayMint.copy(alpha = 0.5f)
+            isCurrent -> ClayOrange
+            else -> MaterialTheme.colorScheme.outline
+        },
+        contentPadding = PaddingValues(14.dp)
     ) {
+        if (isCurrent) {
+            Text("SIRADAKİ", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp), color = ClayOrange)
+            Spacer(Modifier.height(6.dp))
+        }
         Row(verticalAlignment = Alignment.Top) {
-            StepBadge(number = number, completed = completed, tone = tone)
+            StepToggle(number = number, completed = completed, tone = tone, onToggle = onToggle)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -285,13 +309,22 @@ private fun PlanActionCard(
                     Spacer(Modifier.height(3.dp))
                     Text(action.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (action.deliverable.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text("Çıktı: ${action.deliverable}", style = MaterialTheme.typography.labelMedium, color = tone.shade)
-                }
             }
         }
     }
+}
+
+/** 48dp dokunma alanlı tamamla/geri al rozeti; ekran okuyucuya onay kutusu olarak görünür. */
+@Composable
+private fun StepToggle(number: Int, completed: Boolean, tone: ClayTone, onToggle: () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .toggleable(value = completed, role = Role.Checkbox, onValueChange = { onToggle() })
+            .semantics { stateDescription = if (completed) "Tamamlandı" else "Tamamlanmadı" },
+        contentAlignment = Alignment.Center
+    ) { StepBadge(number = number, completed = completed, tone = tone) }
 }
 
 @Composable
@@ -320,16 +353,13 @@ private fun RoadmapTaskCard(
     onClick: () -> Unit
 ) {
     ClayCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { stateDescription = if (completed) "Tamamlandı" else "Tamamlanmadı" },
+        modifier = Modifier.fillMaxWidth(),
         color = if (completed) ClayMintSoft else MaterialTheme.colorScheme.surface,
         borderColor = if (completed) ClayMint.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline,
-        contentPadding = PaddingValues(14.dp),
-        onClick = onClick
+        contentPadding = PaddingValues(14.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            StepBadge(number = step, completed = completed, tone = ClayTones.Primary)
+            StepToggle(number = step, completed = completed, tone = ClayTones.Primary, onToggle = onClick)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -358,12 +388,6 @@ private fun RoadmapTaskCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    task.category.uppercase(Locale.forLanguageTag("tr")),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

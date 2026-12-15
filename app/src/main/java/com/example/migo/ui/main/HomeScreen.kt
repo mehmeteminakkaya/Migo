@@ -1,6 +1,16 @@
 package com.example.migo.ui.main
 
-import androidx.annotation.DrawableRes
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,11 +37,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,8 +50,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,7 +75,6 @@ import com.example.migo.ui.theme.ClayMint
 import com.example.migo.ui.theme.ClayMintSoft
 import com.example.migo.ui.theme.ClayOrange
 import com.example.migo.ui.theme.ClaySun
-import com.example.migo.ui.theme.ClaySunSoft
 import com.example.migo.ui.theme.ClayViolet
 import com.example.migo.ui.theme.ClayVioletSoft
 import java.util.Calendar
@@ -116,7 +123,10 @@ internal fun HomeScreen(
         else      -> "İyi akşamlar"
     }
     val firstName = session.profile.fullName.substringBefore(" ")
+    val haptics = LocalHapticFeedback.current
+    var celebrationKey by rememberSaveable { mutableIntStateOf(0) }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -125,7 +135,7 @@ internal fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        HomeTopBar(streak = session.currentStreak(), xp = doneCount * 10, progress = progress)
+        HomeTopBar(streak = session.currentStreak(), xp = session.earnedPoints())
 
         Spacer(Modifier.height(16.dp))
         Text(
@@ -151,18 +161,14 @@ internal fun HomeScreen(
                 )
             }
         )
-        Spacer(Modifier.height(10.dp))
-        ClayProgressBar(progress)
+        if (progress > 0f) {
+            Spacer(Modifier.height(10.dp))
+            ClayProgressBar(progress)
+        }
 
         if (session.actionPlan == null) {
-            Spacer(Modifier.height(16.dp))
-            ClayButton(
-                text = if (isPlanLoading) "Plan hazırlanıyor…" else "30 günlük planı oluştur",
-                onClick = onCreatePlan,
-                enabled = !isPlanLoading,
-                tone = ClayTones.Success,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Spacer(Modifier.height(12.dp))
+            PlanPromptRow(isLoading = isPlanLoading, onCreatePlan = onCreatePlan)
         }
         if (!planError.isNullOrBlank()) {
             Spacer(Modifier.height(8.dp))
@@ -176,6 +182,10 @@ internal fun HomeScreen(
                 isDone = focusTask.id in completedTaskIds,
                 isNext = focusTask.id == nextTask?.id,
                 onToggle = {
+                    if (focusTask.id !in completedTaskIds) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        celebrationKey++
+                    }
                     onToggleTask(focusTask.id)
                     selectedTaskId = null
                 },
@@ -202,22 +212,68 @@ internal fun HomeScreen(
             onAskCoach = onAskCoach
         )
 
-        val outlookCareer = session.activeCareerRecommendation()
-        if (outlookCareer != null &&
-            (outlookCareer.hiringOutlook.isNotBlank() || outlookCareer.salaryRange.isNotBlank())
-        ) {
-            Spacer(Modifier.height(20.dp))
-            CareerOutlookRow(outlookCareer)
-        }
-
-        Spacer(Modifier.height(20.dp))
-        HomeQuickActions(onOpenPlan = onOpenPlan, onOpenCoach = onOpenCoach, onOpenTools = onOpenTools)
         Spacer(Modifier.height(24.dp))
+    }
+    CompletionCelebration(
+        key = celebrationKey,
+        streak = session.currentStreak(),
+        modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 72.dp)
+    )
+    }
+}
+
+/** Plan yokken ikincil çağrı: tek birincil düğme "Tamamladım" kalsın diye düz bir satır. */
+@Composable
+private fun PlanPromptRow(isLoading: Boolean, onCreatePlan: () -> Unit) {
+    ClayCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ClayImage(ClayArt.tabPlan, 40.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                if (isLoading) "Planın hazırlanıyor…" else "4 haftalık planını çıkar",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onCreatePlan, enabled = !isLoading) {
+                Text("Oluştur", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+/** Görev tamamlanınca kısa ödül anı: el sallayan maskot, +10 puan ve (varsa) seri. */
+@Composable
+private fun CompletionCelebration(key: Int, streak: Int, modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(key) {
+        if (key == 0) return@LaunchedEffect
+        visible = true
+        delay(1600)
+        visible = false
+    }
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = scaleIn(initialScale = 0.7f, animationSpec = spring(dampingRatio = 0.5f)) + fadeIn(),
+        exit = fadeOut() + scaleOut(targetScale = 0.9f)
+    ) {
+        ClayCard(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ClayImage(ClayArt.mascotWave, 64.dp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("+10 puan", style = MaterialTheme.typography.headlineSmall, color = ClayOrange)
+                    if (streak > 0) {
+                        Text("$streak günlük seri", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun HomeTopBar(streak: Int, xp: Int, progress: Float) {
+private fun HomeTopBar(streak: Int, xp: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -225,9 +281,9 @@ private fun HomeTopBar(streak: Int, xp: Int, progress: Float) {
     ) {
         ClayImage(ClayArt.mascot, 48.dp)
         Spacer(Modifier.weight(1f))
-        ClayStat(ClayArt.streak, "$streak", contentDescription = "$streak günlük seri", valueColor = ClayOrange)
-        ClayStat(ClayArt.xp, "$xp", contentDescription = "$xp puan")
-        ClayStat(ClayArt.nodeDone, "%${(progress * 100).toInt()}", contentDescription = "Plan ilerlemesi yüzde ${(progress * 100).toInt()}")
+        // Yüzde zaten rota kartında; burada yalnızca seri ve puan. Sıfırken boş sayaç göstermiyoruz.
+        if (streak > 0) ClayStat(ClayArt.streak, "$streak", contentDescription = "$streak günlük seri", valueColor = ClayOrange)
+        if (xp > 0) ClayStat(ClayArt.xp, "$xp", contentDescription = "$xp puan")
     }
 }
 
@@ -482,107 +538,6 @@ private fun InsightCard(
     }
 }
 
-@Composable
-private fun CareerOutlookRow(career: CareerRecommendation) {
-    Column {
-        Text(
-            "KARİYER GÖRÜNÜMÜ",
-            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (career.hiringOutlook.isNotBlank()) {
-                OutlookMetricCard(
-                    label = "İşe alım sinyali",
-                    value = career.hiringOutlook,
-                    color = ClayMintSoft,
-                    border = ClayMint,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            if (career.salaryRange.isNotBlank()) {
-                OutlookMetricCard(
-                    label = "Tahmini maaş (yapay zekâ)",
-                    value = compactHomeSalary(career.salaryRange),
-                    color = ClaySunSoft,
-                    border = ClaySun,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        if (career.salaryRange.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Maaş aralığı yapay zekâ tahminidir; garanti değildir. Şehre, sektöre ve işverene göre değişir, güncel iş ilanlarından kontrol et.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun OutlookMetricCard(
-    label: String,
-    value: String,
-    color: Color,
-    border: Color,
-    modifier: Modifier = Modifier
-) {
-    ClayCard(modifier = modifier, color = color, borderColor = border.copy(alpha = 0.6f), contentPadding = PaddingValues(14.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF4A4263))
-        Spacer(Modifier.height(4.dp))
-        Text(
-            value,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color(0xFF2B2340),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun HomeQuickActions(
-    onOpenPlan: () -> Unit,
-    onOpenCoach: () -> Unit,
-    onOpenTools: () -> Unit
-) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        HomeQuickActionButton(ClayArt.tabPlan, "Yol haritan", onOpenPlan, Modifier.weight(1f))
-        HomeQuickActionButton(ClayArt.tabCoach, "AI koç", onOpenCoach, Modifier.weight(1f))
-        HomeQuickActionButton(ClayArt.tabTools, "CV analizi", onOpenTools, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun HomeQuickActionButton(
-    @DrawableRes icon: Int,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    ClayCard(
-        modifier = modifier,
-        onClick = onClick,
-        contentPadding = PaddingValues(vertical = 12.dp, horizontal = 6.dp)
-    ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            ClayImage(icon, 52.dp)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-    }
-}
-
 internal fun CareerSession.activeCareerRecommendation(): CareerRecommendation? {
     val locale = Locale.forLanguageTag("tr-TR")
     val normalizedTarget = targetCareer.trim().lowercase(locale)
@@ -593,9 +548,3 @@ internal fun CareerSession.activeCareerRecommendation(): CareerRecommendation? {
     } ?: analysis.careers.firstOrNull()
 }
 
-private fun compactHomeSalary(value: String): String = value
-    .replace("Aylık brüt yaklaşık", "", ignoreCase = true)
-    .replace("Aylık yaklaşık", "", ignoreCase = true)
-    .replace("Yaklaşık", "", ignoreCase = true)
-    .trim()
-    .ifBlank { "Veri sınırlı" }
