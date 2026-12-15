@@ -1,6 +1,6 @@
 # Migo API
 
-Bu Cloudflare Worker, NVIDIA anahtarını Android APK dışında tutar. Android uygulaması yalnızca bu API ile konuşur.
+Bu Cloudflare Worker, DeepSeek API anahtarını Android APK dışında tutar. Android uygulaması yalnızca bu API ile konuşur.
 
 ## Yayınlama
 
@@ -11,8 +11,8 @@ Bu Cloudflare Worker, NVIDIA anahtarını Android APK dışında tutar. Android 
 ```
 
 Script sırasıyla Cloudflare API Token ister, Worker'ı yayınlar, D1 migration'larını
-uygular, yeni Worker'da `NVIDIA_API_KEY` yoksa NVIDIA anahtarını gizli olarak ister
-ve canlı API'yi doğrular.
+uygular, `DEEPSEEK_API_KEY` secret'i yoksa durur ve canlı API'yi doğrular. Anahtarı ilk kez
+eklemek için önce `.\cloudflare.cmd secret put DEEPSEEK_API_KEY` çalıştır (anahtar gizli girilir).
 Dönen HTTPS adresini Android projesindeki `local.properties` dosyasına otomatik ekler:
 
 `MIGO_BACKEND_URL=https://migo-api.<hesap>.workers.dev`

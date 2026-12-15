@@ -38,8 +38,20 @@ try {
         $secretOutput | ForEach-Object { Write-Host $_ }
         throw "Cloudflare secret listesi okunamadi."
     }
-    if (($secretOutput -join "`n") -notmatch '"name"\s*:\s*"NVIDIA_API_KEY"') {
-        throw "Bu Worker icin NVIDIA_API_KEY secret'i eksik."
+    if (($secretOutput -join "`n") -notmatch '"name"\s*:\s*"DEEPSEEK_API_KEY"') {
+        throw "Bu Worker icin DEEPSEEK_API_KEY secret'i eksik. Once 'backend\cloudflare.cmd secret put DEEPSEEK_API_KEY' calistirin."
+    }
+    if (($secretOutput -join "`n") -notmatch '"name"\s*:\s*"INSTALLATION_TOKEN_SECRET"') {
+        Write-Host "INSTALLATION_TOKEN_SECRET eksik, rastgele bir deger uretilip ayarlaniyor." -ForegroundColor Cyan
+        $randomBytes = [byte[]]::new(32)
+        # RandomNumberGenerator.Fill is .NET Core only; Windows PowerShell 5.1 needs Create().GetBytes.
+        [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($randomBytes)
+        $randomSecret = [Convert]::ToBase64String($randomBytes)
+        $randomSecret | & "$PSScriptRoot\cloudflare.cmd" secret put INSTALLATION_TOKEN_SECRET
+        if ($LASTEXITCODE -ne 0) {
+            throw "INSTALLATION_TOKEN_SECRET secret'i ayarlanamadi."
+        }
+        $randomSecret = $null
     }
 
     $propertiesPath = Join-Path $PSScriptRoot "..\local.properties"
@@ -126,7 +138,7 @@ try {
                 $verified = $true
                 break
             }
-            $lastVerificationError = "Canli Worker API surumu, D1, katalog, yasal sayfalar veya NVIDIA secret yapilandirmasi gecersiz."
+            $lastVerificationError = "Canli Worker API surumu, D1, katalog, yasal sayfalar veya DeepSeek secret yapilandirmasi gecersiz."
         }
         catch {
             $lastVerificationError = $_.Exception.Message

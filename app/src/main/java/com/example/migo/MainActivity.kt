@@ -22,51 +22,55 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.migo.data.local.MigoPreferences
-import com.example.migo.data.model.CareerAnalysis
-import com.example.migo.data.model.CareerSession
-import com.example.migo.data.model.CareerTaskPlanner
-import com.example.migo.data.model.UserProfile
-import com.example.migo.data.remote.CloudSyncService
-import com.example.migo.data.remote.MigoClientIdentity
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.migo.ui.analysis.AiDiscoveryScreen
 import com.example.migo.ui.analysis.CareerAnalysisScreen
 import com.example.migo.ui.legal.PrivacyConsentScreen
 import com.example.migo.ui.main.MainShell
 import com.example.migo.ui.profile.ProfileSetupScreen
-import com.example.migo.ui.theme.GradientHeroEnd
-import com.example.migo.ui.theme.GradientHeroMid
-import com.example.migo.ui.theme.GradientHeroStart
-import com.example.migo.ui.theme.MigoCyan
 import com.example.migo.ui.theme.MigoTheme
-import com.example.migo.ui.theme.MigoViolet
-import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
-import kotlinx.coroutines.delay
+import com.example.migo.ui.theme.ClayOrange
+import com.example.migo.ui.components.BobbingClayImage
+import com.example.migo.ui.components.ClayArt
+import com.example.migo.ui.components.ClayButton
+import com.example.migo.ui.components.ClayCard
+import com.example.migo.ui.components.ClayImage
+import androidx.annotation.DrawableRes
+import com.example.migo.ui.components.dropIn
+import com.example.migo.ui.components.popIn
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.os.Build
+import android.view.View
+import android.view.animation.AnticipateInterpolator
+import android.view.animation.OvershootInterpolator
+import androidx.compose.runtime.saveable.rememberSaveable
+
+/**
+ * Açılış ekranı kalktı mı? Karşılama koreografisi bunu bekler; aksi hâlde animasyon
+ * sistem açılış ekranının altında oynayıp kullanıcıya hiç görünmez.
+ */
+private val splashGone = mutableStateOf(false)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        PDFBoxResourceLoader.init(applicationContext)
         enableEdgeToEdge()
+        splashGone.value = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || savedInstanceState != null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) playSplashExit()
         setContent {
             MigoTheme {
                 MigoApp()
@@ -75,84 +79,61 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Android 12+ açılış ekranı: maskot ikonu önce hafifçe sıkışır, sonra büyüyüp ekranla birlikte kaybolur. */
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+private fun ComponentActivity.playSplashExit() {
+    splashScreen.setOnExitAnimationListener { splash ->
+        val icon: View? = splash.iconView
+        val fade = ObjectAnimator.ofFloat(splash, View.ALPHA, 1f, 0f).apply {
+            startDelay = 140; duration = 260
+        }
+        val set = AnimatorSet()
+        if (icon != null) {
+            val squeeze = AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, 0.86f),
+                    ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, 0.86f)
+                )
+                duration = 130
+                interpolator = AnticipateInterpolator()
+            }
+            val burst = AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(icon, View.SCALE_X, 0.86f, 1.6f),
+                    ObjectAnimator.ofFloat(icon, View.SCALE_Y, 0.86f, 1.6f),
+                    ObjectAnimator.ofFloat(icon, View.TRANSLATION_Y, 0f, -icon.height * 0.18f)
+                )
+                duration = 300
+                interpolator = OvershootInterpolator(1.4f)
+            }
+            squeeze.doOnEndCompat { splashGone.value = true }
+            set.play(squeeze).before(burst)
+            set.play(fade).with(burst)
+        } else {
+            set.play(fade)
+        }
+        set.doOnEndCompat { splashGone.value = true; splash.remove() }
+        set.start()
+    }
+}
+
+private fun AnimatorSet.doOnEndCompat(action: () -> Unit) {
+    addListener(object : android.animation.AnimatorListenerAdapter() {
+        override fun onAnimationEnd(animation: android.animation.Animator) = action()
+        override fun onAnimationCancel(animation: android.animation.Animator) = action()
+    })
+}
+
 @Composable
-private fun MigoApp() {
-    val context = LocalContext.current.applicationContext
-    val preferences = remember { MigoPreferences(context) }
-    remember(preferences) {
-        MigoClientIdentity.configure(
-            installationValue = preferences.installationId(),
-            syncSecretValue = preferences.syncSecret()
-        )
-        true
-    }
-    val initialSession = remember { preferences.loadSession() }
-    val initialPrivacyConsent = remember { preferences.hasAcceptedPrivacy() }
-    var hasPrivacyConsent by remember { mutableStateOf(initialPrivacyConsent) }
-    var currentScreen by rememberSaveable {
-        mutableIntStateOf(
-            when {
-                initialSession != null && initialPrivacyConsent -> SCREEN_MAIN
-                initialSession != null -> SCREEN_CONSENT
-                else -> SCREEN_WELCOME
-            }
-        )
-    }
-    var profile by remember { mutableStateOf<UserProfile?>(null) }
-    var selectedInterests by remember { mutableStateOf<List<String>>(emptyList()) }
-    var selectedSkills by remember { mutableStateOf<List<String>>(emptyList()) }
-    var careerAnalysis by remember { mutableStateOf<CareerAnalysis?>(null) }
-    var careerSession by remember { mutableStateOf(initialSession) }
-    var cloudSyncReady by remember { mutableStateOf(false) }
+private fun MigoApp(viewModel: MigoViewModel = viewModel()) {
+    val screen = viewModel.screen
 
-    LaunchedEffect(hasPrivacyConsent) {
-        val deleteWasPending = preferences.isCloudDeletePending()
-        if (deleteWasPending) {
-            CloudSyncService.deleteSession().onSuccess {
-                preferences.markCloudDeleteComplete()
-            }
-        }
-
-        if (!hasPrivacyConsent) {
-            cloudSyncReady = false
-            return@LaunchedEffect
-        }
-
-        if (!deleteWasPending) {
-            CloudSyncService.pullSession().onSuccess { rawSession ->
-                rawSession
-                    ?.let(preferences::decodeSession)
-                    ?.let { restoredSession ->
-                        preferences.saveSession(restoredSession)
-                        careerSession = restoredSession
-                        currentScreen = SCREEN_MAIN
-                    }
-            }
-        }
-        cloudSyncReady = true
-    }
-
-    LaunchedEffect(careerSession, cloudSyncReady, hasPrivacyConsent) {
-        val session = careerSession ?: return@LaunchedEffect
-        if (!cloudSyncReady || !hasPrivacyConsent) return@LaunchedEffect
-        delay(900)
-        CloudSyncService.pushSession(preferences.encodeSession(session))
-    }
-
-    BackHandler(enabled = currentScreen in SCREEN_PROFILE..SCREEN_ANALYSIS) {
-        currentScreen = when (currentScreen) {
-            SCREEN_ANALYSIS -> SCREEN_PROFILE
-            SCREEN_AI_DISCOVERY -> SCREEN_PROFILE
-            else -> SCREEN_WELCOME
-        }
-    }
-
-    BackHandler(enabled = currentScreen == SCREEN_CONSENT) {
-        currentScreen = SCREEN_WELCOME
+    BackHandler(enabled = screen in SCREEN_CONSENT..SCREEN_ANALYSIS) {
+        viewModel.onBack()
     }
 
     AnimatedContent(
-        targetState = currentScreen,
+        targetState = screen,
         transitionSpec = {
             val forward = targetState > initialState
             if (forward) {
@@ -164,136 +145,78 @@ private fun MigoApp() {
             }
         },
         label = "screen_transition"
-    ) { screen ->
-        when (screen) {
+    ) { target ->
+        when (target) {
             SCREEN_CONSENT -> PrivacyConsentScreen(
-                onBack = { currentScreen = SCREEN_WELCOME },
-                onAccept = {
-                    preferences.acceptPrivacy()
-                    hasPrivacyConsent = true
-                    currentScreen = if (careerSession == null) SCREEN_PROFILE else SCREEN_MAIN
-                }
+                onBack = { viewModel.navigate(SCREEN_WELCOME) },
+                onAccept = viewModel::acceptPrivacy
             )
             SCREEN_PROFILE -> ProfileSetupScreen(
-                initialProfile = profile,
-                onBackClick = { currentScreen = SCREEN_WELCOME },
-                onContinueClick = { completedProfile ->
-                    profile = completedProfile
-                    currentScreen = SCREEN_AI_DISCOVERY
-                }
+                initialProfile = viewModel.profile,
+                onBackClick = { viewModel.navigate(SCREEN_WELCOME) },
+                onContinueClick = viewModel::submitProfile
             )
             SCREEN_AI_DISCOVERY -> {
-                val completedProfile = profile
+                val completedProfile = viewModel.profile
                 if (completedProfile == null) {
-                    currentScreen = SCREEN_PROFILE
+                    viewModel.navigate(SCREEN_PROFILE)
                 } else {
                     AiDiscoveryScreen(
                         profile = completedProfile,
-                        onBackClick = { currentScreen = SCREEN_PROFILE },
-                        onAnalysisReady = { result ->
-                            selectedInterests = result.inferredInterests
-                            selectedSkills = result.inferredSkills
-                            careerAnalysis = result.analysis
-                            currentScreen = SCREEN_ANALYSIS
-                        }
+                        onBackClick = { viewModel.navigate(SCREEN_PROFILE) },
+                        onAnalysisReady = viewModel::onAnalysisReady
                     )
                 }
             }
             SCREEN_ANALYSIS -> {
-                val analysis = careerAnalysis
-                if (analysis == null) {
-                    currentScreen = SCREEN_PROFILE
+                val analysis = viewModel.careerAnalysis
+                val completedProfile = viewModel.profile
+                if (analysis == null || completedProfile == null) {
+                    viewModel.navigate(SCREEN_PROFILE)
                 } else {
                     CareerAnalysisScreen(
+                        profile = completedProfile,
                         analysis = analysis,
-                        onBackClick = { currentScreen = SCREEN_PROFILE },
-                        onTargetSelected = { targetCareer ->
-                            val completedProfile = profile ?: return@CareerAnalysisScreen
-                            val newSession = CareerSession(
-                                profile = completedProfile,
-                                interests = selectedInterests,
-                                skills = selectedSkills,
-                                analysis = analysis,
-                                targetCareer = targetCareer,
-                                tasks = CareerTaskPlanner.build(targetCareer, analysis.nextSteps)
-                            )
-                            preferences.saveSession(newSession)
-                            careerSession = newSession
-                            currentScreen = SCREEN_MAIN
-                        }
+                        onBackClick = { viewModel.navigate(SCREEN_PROFILE) },
+                        onTargetSelected = viewModel::selectTarget
                     )
                 }
             }
             SCREEN_MAIN -> {
-                val session = careerSession
+                val session = viewModel.careerSession
                 if (session == null) {
-                    currentScreen = SCREEN_WELCOME
+                    viewModel.navigate(SCREEN_WELCOME)
                 } else {
                     MainShell(
                         session = session,
-                        onSessionChange = { updatedSession ->
-                            careerSession = updatedSession
-                            preferences.saveSession(updatedSession)
-                        },
-                        onReset = {
-                            preferences.clear()
-                            hasPrivacyConsent = false
-                            profile = null
-                            selectedInterests = emptyList()
-                            selectedSkills = emptyList()
-                            careerAnalysis = null
-                            careerSession = null
-                            currentScreen = SCREEN_WELCOME
-                        }
+                        onSessionChange = viewModel::updateSession,
+                        onReset = viewModel::reset
                     )
                 }
             }
-            else -> WelcomeScreen(
-                onStartClick = {
-                    currentScreen = if (hasPrivacyConsent) SCREEN_PROFILE else SCREEN_CONSENT
-                }
-            )
+            else -> {
+                // Açılış ekranı dinleyicisi hiç çağrılmazsa (ör. sistem açılış ekranını atladıysa) takılı kalma.
+                LaunchedEffect(Unit) { kotlinx.coroutines.delay(1200); splashGone.value = true }
+                WelcomeScreen(onStartClick = viewModel::start, play = splashGone.value)
+            }
         }
     }
 }
 
-private const val SCREEN_WELCOME      = 0
-private const val SCREEN_CONSENT      = 1
-private const val SCREEN_PROFILE      = 2
-private const val SCREEN_AI_DISCOVERY = 3
-private const val SCREEN_ANALYSIS     = 4
-private const val SCREEN_MAIN         = 5
-
 // ─── Welcome Screen ────────────────────────────────────────────────────────────
 @Composable
-fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(80); visible = true }
+fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier, play: Boolean = true) {
+    // Giriş koreografisi bir kez oynar; ekran döndürülünce tekrarlanmaz. `remember` ilk değeri tutar,
+    // böylece bayrağın hemen true yapılması oynayan animasyonu iptal etmez.
+    var introPlayed by rememberSaveable { mutableStateOf(false) }
+    val animate = remember { !introPlayed }
+    LaunchedEffect(play) { if (play) introPlayed = true }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Decorative glows
-        Box(
-            modifier = Modifier
-                .size(420.dp)
-                .offset(x = (-80).dp, y = (-120).dp)
-                .blur(120.dp)
-                .clip(CircleShape)
-                .background(MigoViolet.copy(alpha = 0.28f))
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(300.dp)
-                .offset(x = 80.dp, y = 80.dp)
-                .blur(100.dp)
-                .clip(CircleShape)
-                .background(MigoCyan.copy(alpha = 0.18f))
-        )
-
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val landscapeLayout = maxWidth > maxHeight
             if (landscapeLayout) {
@@ -309,17 +232,17 @@ fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
                         modifier = Modifier.weight(0.9f),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        WelcomeBrand(visible)
+                        WelcomeBrand(animate, play)
                         Spacer(modifier = Modifier.height(22.dp))
-                        WelcomePitch()
+                        WelcomePitch(animate, play)
                     }
                     Column(
                         modifier = Modifier.weight(1.1f),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        WelcomeFeatures()
+                        WelcomeFeatures(animate, play)
                         Spacer(modifier = Modifier.height(22.dp))
-                        WelcomeCta(onStartClick)
+                        WelcomeCta(onStartClick, animate, play)
                     }
                 }
             } else {
@@ -330,14 +253,14 @@ fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
                         .padding(horizontal = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(modifier = Modifier.height(48.dp))
-                    WelcomeBrand(visible)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    WelcomeBrand(animate, play)
                     Spacer(modifier = Modifier.weight(1f))
-                    WelcomePitch()
-                    Spacer(modifier = Modifier.height(40.dp))
-                    WelcomeFeatures()
+                    WelcomePitch(animate, play)
+                    Spacer(modifier = Modifier.height(22.dp))
+                    WelcomeFeatures(animate, play)
                     Spacer(modifier = Modifier.weight(1f))
-                    WelcomeCta(onStartClick)
+                    WelcomeCta(onStartClick, animate, play)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
             }
@@ -346,142 +269,80 @@ fun WelcomeScreen(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WelcomeBrand(visible: Boolean) {
-    val scaleAnim by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.7f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
-        label = "logo_scale"
+private fun WelcomeBrand(animate: Boolean, play: Boolean) {
+    BobbingClayImage(
+        ClayArt.mascotWave,
+        size = 180.dp,
+        modifier = Modifier.dropIn(delayMillis = 60, enabled = animate, play = play),
+        contentDescription = "Migo, kil fener maskotu, el sallıyor",
+        amplitude = 8.dp
     )
-    Box(
-        modifier = Modifier
-            .scale(scaleAnim)
-            .size(80.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(GradientHeroMid, GradientHeroEnd))),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            Icons.Rounded.AutoAwesome,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(40.dp)
-        )
-    }
-    Spacer(modifier = Modifier.height(16.dp))
     Text(
         stringResource(R.string.app_name),
-        style = MaterialTheme.typography.headlineLarge,
-        fontWeight = FontWeight.ExtraBold,
-        color = MaterialTheme.colorScheme.onBackground
+        style = MaterialTheme.typography.displaySmall,
+        color = ClayOrange,
+        modifier = Modifier.popIn(560, animate, play = play)
     )
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Text(
-            "AI Kariyer Koçun",
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
+    Text(
+        "AI destekli kariyer rehberi",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.popIn(640, animate, play = play)
+    )
 }
 
 @Composable
-private fun WelcomePitch() {
+private fun WelcomePitch(animate: Boolean, play: Boolean) {
     Text(
         stringResource(R.string.welcome_title),
-        style = MaterialTheme.typography.displaySmall,
-        fontWeight = FontWeight.ExtraBold,
+        style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
         textAlign = TextAlign.Center,
-        lineHeight = 42.sp
+        modifier = Modifier.popIn(720, animate, play = play)
     )
-    Spacer(modifier = Modifier.height(18.dp))
+    Spacer(modifier = Modifier.height(10.dp))
     Text(
         stringResource(R.string.welcome_description),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        lineHeight = 24.sp
+        modifier = Modifier.popIn(800, animate, play = play)
     )
 }
 
 @Composable
-private fun WelcomeFeatures() {
-    WelcomeFeature(emoji = "🎯", text = stringResource(R.string.feature_discover))
-    Spacer(modifier = Modifier.height(12.dp))
-    WelcomeFeature(emoji = "🗺️", text = stringResource(R.string.feature_target))
-    Spacer(modifier = Modifier.height(12.dp))
-    WelcomeFeature(emoji = "⚡", text = stringResource(R.string.feature_progress))
+private fun WelcomeFeatures(animate: Boolean, play: Boolean) {
+    WelcomeFeature(ClayArt.tabPlan, stringResource(R.string.feature_discover), Modifier.popIn(900, animate, play = play))
+    Spacer(modifier = Modifier.height(10.dp))
+    WelcomeFeature(ClayArt.xp, stringResource(R.string.feature_target), Modifier.popIn(990, animate, play = play))
+    Spacer(modifier = Modifier.height(10.dp))
+    WelcomeFeature(ClayArt.streak, stringResource(R.string.feature_progress), Modifier.popIn(1080, animate, play = play))
 }
 
 @Composable
-private fun WelcomeCta(onStartClick: () -> Unit) {
-    Button(
+private fun WelcomeCta(onStartClick: () -> Unit, animate: Boolean, play: Boolean) {
+    ClayButton(
+        text = stringResource(R.string.start_button),
         onClick = onStartClick,
-        modifier = Modifier.fillMaxWidth().height(58.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
-            contentColor = Color.White
-        ),
-        contentPadding = PaddingValues(0.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.linearGradient(listOf(GradientHeroMid, GradientHeroEnd))),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    stringResource(R.string.start_button),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Icon(
-                    Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
-    Spacer(modifier = Modifier.height(12.dp))
+        modifier = Modifier.fillMaxWidth().popIn(1220, animate, rise = 40.dp, play = play),
+        height = 56.dp
+    )
+    Spacer(modifier = Modifier.height(10.dp))
     Text(
         stringResource(R.string.start_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
+        modifier = Modifier.popIn(1300, animate, play = play)
     )
 }
 
 @Composable
-private fun WelcomeFeature(emoji: String, text: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        shadowElevation = 2.dp
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(emoji, fontSize = 22.sp)
-            Text(
-                text,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
+private fun WelcomeFeature(@DrawableRes art: Int, text: String, modifier: Modifier = Modifier) {
+    ClayCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ClayImage(art, 48.dp)
+            Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         }
     }
 }
