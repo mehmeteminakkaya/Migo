@@ -7,7 +7,9 @@ import com.example.migo.data.model.CareerPlanWeek
 import com.example.migo.data.model.CareerSession
 import com.example.migo.data.model.CareerTask
 import com.example.migo.data.model.UserProfile
+import com.example.migo.ui.main.earnedPoints
 import com.example.migo.ui.main.effectiveTasks
+import com.example.migo.ui.main.shouldRestoreFromCloud
 import com.example.migo.ui.main.toggleTask
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,6 +53,29 @@ class UnifiedTaskListTest {
         assertEquals("Keşif", tasks[0].category)
         assertEquals("Hafta 2", tasks[2].category)
         assertEquals(45, tasks[0].durationMinutes)
+    }
+
+    @Test
+    fun completedStarterTasksSurvivePlanCreationAndPointsDoNotDrop() {
+        val starter = CareerTask("starter", "Başlangıç görevi", "Genel", 20)
+        val before = session(actionPlan = null, tasks = listOf(starter)).copy(completedTaskIds = setOf("starter"))
+        val pointsBefore = before.earnedPoints()
+
+        val after = before.copy(actionPlan = plan)
+
+        assertEquals("starter", after.effectiveTasks().first().id)
+        assertEquals(pointsBefore, after.earnedPoints())
+    }
+
+    @Test
+    fun cloudPullNeverReplacesLocalProgressWithLessProgress() {
+        val local = session().copy(completedTaskIds = setOf("w1_a1", "w1_a2"))
+        val staleRemote = session().copy(completedTaskIds = setOf("w1_a1"))
+        val aheadRemote = session().copy(completedTaskIds = setOf("w1_a1", "w1_a2", "w2_a1"))
+
+        assertEquals(false, shouldRestoreFromCloud(local, staleRemote))
+        assertEquals(true, shouldRestoreFromCloud(local, aheadRemote))
+        assertEquals(true, shouldRestoreFromCloud(null, staleRemote))
     }
 
     @Test

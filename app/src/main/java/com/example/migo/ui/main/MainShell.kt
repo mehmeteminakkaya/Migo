@@ -301,8 +301,14 @@ internal fun CareerSession.effectiveTasks(): List<CareerTask> {
         }
     }
     if (planTasks.isNotEmpty()) {
+        val planIds = planTasks.map { it.id }.toSet()
+        // Plan oluşmadan önce tamamlanan başlangıç adımları kaybolmasın: yüzde ve puan geriye gitmesin diye
+        // tamamlanmış olarak listenin başında kalırlar.
+        val completedStarters = tasks.filter {
+            it.id in completedTaskIds && it.id !in planIds && !it.id.startsWith(CV_TASK_ID_PREFIX)
+        }.map(CareerTaskPlanner::normalize)
         val cvTasks = tasks.filter { it.id.startsWith(CV_TASK_ID_PREFIX) }.map(CareerTaskPlanner::normalize)
-        return (planTasks + cvTasks)
+        return (completedStarters + planTasks + cvTasks)
             .distinctBy { it.id }
             .distinctBy { it.title.lowercase(trLocale) }
     }
@@ -321,6 +327,19 @@ internal fun CareerSession.effectiveCompletedTaskIds(): Set<String> {
     val taskList = effectiveTasks()
     return completedSteps.mapNotNull { taskList.getOrNull(it)?.id }.toSet()
 }
+
+/**
+ * Onay sonrası buluttan çekilen oturum yereli ancak şu durumlarda değiştirir: cihazda oturum yoksa
+ * (yeni cihaz / yeniden kurulum) ya da bulutta daha fazla tamamlanmış adım varsa (başka cihazda ilerleme).
+ * Aksi halde yerel ilerleme korunur ve bir sonraki push bulutu günceller.
+ */
+internal fun shouldRestoreFromCloud(local: CareerSession?, remote: CareerSession): Boolean {
+    if (local == null) return true
+    return remote.effectiveCompletedTaskIds().size > local.effectiveCompletedTaskIds().size
+}
+
+/** Kazanılan puan: tamamlanan her adım 10 puan; plan oluşturmak ya da listeyi değiştirmek puanı düşürmez. */
+internal fun CareerSession.earnedPoints(): Int = effectiveCompletedTaskIds().size * 10
 
 internal fun CareerSession.toggleTask(taskId: String): CareerSession {
     val taskList = effectiveTasks()

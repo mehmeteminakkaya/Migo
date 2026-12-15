@@ -146,7 +146,7 @@ internal fun ProfileOverviewScreen(session: CareerSession, onOpenSettings: () ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ProfileStat(ClayArt.streak, "${session.currentStreak()}", "günlük seri", Modifier.weight(1f))
             ProfileStat(ClayArt.nodeDone, "$done", "tamamlanan adım", Modifier.weight(1f))
-            ProfileStat(ClayArt.xp, "${done * 10}", "puan", Modifier.weight(1f))
+            ProfileStat(ClayArt.xp, "${session.earnedPoints()}", "puan", Modifier.weight(1f))
         }
 
         Spacer(modifier = Modifier.height(14.dp))

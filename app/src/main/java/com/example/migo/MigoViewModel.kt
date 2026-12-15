@@ -17,6 +17,7 @@ import com.example.migo.data.model.UserProfile
 import com.example.migo.data.remote.CloudSyncService
 import com.example.migo.data.remote.MigoClientIdentity
 import com.example.migo.notifications.DailyReminder
+import com.example.migo.ui.main.shouldRestoreFromCloud
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -178,6 +179,7 @@ class MigoViewModel(application: Application) : AndroidViewModel(application) {
                 CloudSyncService.pullSession().onSuccess { rawSession ->
                     rawSession
                         ?.let(preferences::decodeSession)
+                        ?.takeIf { remote -> shouldRestoreFromCloud(careerSession, remote) }
                         ?.let { restored ->
                             preferences.saveSession(restored)
                             careerSession = restored
